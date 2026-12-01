@@ -69,11 +69,21 @@ export async function POST(req) {
       }
     }
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       message: 'User created successfully', 
       token, 
       user: { id: newUser._id, name: newUser.name, email: newUser.email, role: newUser.role } 
     }, { status: 201 });
+
+    response.cookies.set('asg_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7,
+    });
+
+    return response;
 
   } catch (error) {
     console.error('Registration Error:', error);

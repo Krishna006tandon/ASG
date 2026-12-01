@@ -7,6 +7,7 @@ import StarRating from '@/components/StarRating';
 import ReviewModal from '@/components/ReviewModal';
 import ReviewsListModal from '@/components/ReviewsListModal';
 import EmailOtpModal from '@/components/EmailOtpModal';
+import ReadMoreText from '@/components/ReadMoreText';
 
 export default function Webinars() {
   const [webinars, setWebinars] = useState([]);
@@ -368,7 +369,7 @@ export default function Webinars() {
                       <span className={styles.time}>🕒 {webinar.time}</span>
                       <span className={styles.seats}>🪑 {remaining} seats left</span>
                     </div>
-                    <p className={styles.desc}>{webinar.description}</p>
+                    <ReadMoreText text={webinar.description} lines={3} className={styles.desc} />
                   </div>
                   
                   <div className={styles.actionBlock}>

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import PastWorkshop from '@/models/PastWorkshop';
 
@@ -6,6 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const workshops = await PastWorkshop.find({})
       .sort({ order: 1, date: -1, createdAt: -1 })
@@ -19,6 +22,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const body = await req.json();
     const {

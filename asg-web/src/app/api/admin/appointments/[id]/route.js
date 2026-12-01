@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import Consultation from '@/models/Consultation';
 import { sendEmail } from '@/lib/mailer';
@@ -6,6 +7,8 @@ import { consultationConfirmedTemplate } from '@/lib/emailTemplates';
 
 export async function PATCH(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
     const body = await req.json();
@@ -89,6 +92,8 @@ export async function PATCH(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
 

@@ -3,10 +3,12 @@
 import { useEffect, useState } from 'react';
 import styles from './ecommerce.module.css';
 import { useCart } from '@/context/CartContext';
-import { getBookCoverUrl } from '@/lib/imageHelper';
+import { getBookThumbnails } from '@/lib/imageHelper';
 import StarRating from '@/components/StarRating';
 import ReviewModal from '@/components/ReviewModal';
 import ReviewsListModal from '@/components/ReviewsListModal';
+import BookThumbnailGallery from '@/components/BookThumbnailGallery';
+import ReadMoreText from '@/components/ReadMoreText';
 
 export default function EcommerceStore() {
   const [books, setBooks] = useState([]);
@@ -22,9 +24,9 @@ export default function EcommerceStore() {
 
   const fetchBooks = async () => {
     try {
-      const res = await fetch('/api/admin/books');
+      const res = await fetch('/api/books');
       const data = await res.json();
-      setBooks(data);
+      setBooks(Array.isArray(data) ? data : []);
     } catch (error) {
       console.error("Failed to load books", error);
     } finally {
@@ -142,13 +144,12 @@ export default function EcommerceStore() {
 
             return (
               <div key={book._id} className={`glass-card ${styles.bookCard}`}>
-                <div className={styles.bookCoverPlaceholder}>
-                  {book.coverImage ? (
-                    <img src={getBookCoverUrl(book.coverImage)} alt={book.title} className={styles.bookCoverImage} />
-                  ) : (
-                    <span>{book.title[0]}</span>
-                  )}
-                </div>
+                <BookThumbnailGallery
+                  thumbnails={getBookThumbnails(book)}
+                  title={book.title}
+                  variant="card"
+                  wrapperStyle={{ marginBottom: '1.25rem' }}
+                />
                 <div className={styles.bookInfo}>
                   {/* Format Selector on Card */}
                   {book.hasPhysicalBook && book.physicalPrice > 0 ? (
@@ -268,7 +269,7 @@ export default function EcommerceStore() {
                     </button>
                   </div>
 
-                  <p className={styles.desc}>{book.description}</p>
+                  <ReadMoreText text={book.description} lines={3} className={styles.desc} />
                   
                   {/* Format Features Banner */}
                   {isPhysicalSelected ? (

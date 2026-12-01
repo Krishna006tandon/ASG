@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import Order from '@/models/Order';
 
 export async function PATCH(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     
     const { id } = await params;

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import WorkshopReviewCampaign from '@/models/WorkshopReviewCampaign';
 import CollegeReview from '@/models/CollegeReview';
@@ -72,8 +73,10 @@ const DEFAULT_QUESTIONS = [
   }
 ];
 
-export async function GET() {
+export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
 
     const campaigns = await WorkshopReviewCampaign.find().sort({ createdAt: -1 }).lean();
@@ -111,6 +114,8 @@ export async function GET() {
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const body = await req.json();
     const { collegeName, workshopTitle, customSlug, date, speaker, description, questions } = body;
 

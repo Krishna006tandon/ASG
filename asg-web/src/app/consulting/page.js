@@ -3,6 +3,8 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import EmailOtpModal from '@/components/EmailOtpModal';
+import MentorshipAgreementModal from '@/components/MentorshipAgreementModal';
+import MentorshipAgreementStatusCard from '@/components/MentorshipAgreementStatusCard';
 import styles from './consulting.module.css';
 
 export default function Consulting() {
@@ -22,6 +24,8 @@ export default function Consulting() {
   const [bookingSuccess, setBookingSuccess] = useState(false);
   const [isOtpVerified, setIsOtpVerified] = useState(false);
   const [showOtpModal, setShowOtpModal] = useState(false);
+  const [signedAgreement, setSignedAgreement] = useState(null);
+  const [showAgreementModal, setShowAgreementModal] = useState(false);
 
   // Auto-populate user details if logged in
   useEffect(() => {
@@ -40,6 +44,12 @@ export default function Consulting() {
     if (e) e.preventDefault();
     if (!selectedDate || !selectedTime || !name || !email || !requirements) {
       alert("Please fill in all required fields including your consultation requirements.");
+      return;
+    }
+
+    if (!signedAgreement?.signed || !signedAgreement?.signatureData) {
+      alert("Please read and digitally sign the mandatory Entrepreneurship Mentorship Agreement before booking your session.");
+      setShowAgreementModal(true);
       return;
     }
     
@@ -82,7 +92,8 @@ export default function Consulting() {
           time: selectedTime, 
           message: requirements,
           requirements,
-          specificQuestions: specificQuestionsList
+          specificQuestions: specificQuestionsList,
+          mentorshipAgreement: signedAgreement
         })
       });
       
@@ -126,6 +137,7 @@ export default function Consulting() {
                   type="button"
                   onClick={() => {
                     setBookingSuccess(false);
+                    setSignedAgreement(null);
                     setRequirements('');
                     setQuestions('');
                     setSelectedDate('');
@@ -263,6 +275,12 @@ export default function Consulting() {
                   />
                 </div>
 
+                <MentorshipAgreementStatusCard
+                  signedAgreement={signedAgreement}
+                  onOpenSignModal={() => setShowAgreementModal(true)}
+                  accentColor="#7942B5"
+                />
+
                 <div className={styles.pricingInfo}>
                   <span style={{ fontSize: '0.85rem' }}>
                     * Charges will be applicable based on your requirements. The Admin will review your requirements and confirm the final fee and meeting link.
@@ -286,6 +304,19 @@ export default function Consulting() {
         purpose="consultation"
         purposeLabel="1-on-1 Strategy Consultation"
         onVerified={handleOtpVerified}
+      />
+
+      <MentorshipAgreementModal
+        isOpen={showAgreementModal}
+        onClose={() => setShowAgreementModal(false)}
+        mode="sign"
+        initialName={name}
+        initialBusiness={requirements ? requirements.slice(0, 80) : ''}
+        agreementData={signedAgreement}
+        onSign={(data) => {
+          setSignedAgreement(data);
+          if (!name) setName(data.menteeName);
+        }}
       />
     </main>
   );

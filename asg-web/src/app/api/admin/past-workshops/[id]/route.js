@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import PastWorkshop from '@/models/PastWorkshop';
 
@@ -6,6 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
     const workshop = await PastWorkshop.findById(id).lean();
@@ -23,6 +26,8 @@ export async function GET(req, { params }) {
 
 export async function PUT(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
     const body = await req.json();
@@ -93,6 +98,8 @@ export async function PUT(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
 

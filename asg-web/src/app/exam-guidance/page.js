@@ -3,13 +3,14 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import styles from './examGuidance.module.css';
-import { getBookCoverUrl } from '@/lib/imageHelper';
+import { getBookThumbnails } from '@/lib/imageHelper';
+import BookThumbnailGallery from '@/components/BookThumbnailGallery';
+import ReadMoreText from '@/components/ReadMoreText';
 
 export default function ExamGuidancePage() {
   const [books, setBooks] = useState([]);
   const [selectedBookIndex, setSelectedBookIndex] = useState(0);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [imageError, setImageError] = useState(false);
 
   // Check admin status
   useEffect(() => {
@@ -26,7 +27,7 @@ export default function ExamGuidancePage() {
   useEffect(() => {
     const fetchBooks = async () => {
       try {
-        const res = await fetch('/api/admin/books');
+        const res = await fetch('/api/books');
         if (res.ok) {
           const data = await res.json();
           if (Array.isArray(data) && data.length > 0) {
@@ -389,7 +390,6 @@ export default function ExamGuidancePage() {
                 key={b._id || idx}
                 onClick={() => {
                   setSelectedBookIndex(idx);
-                  setImageError(false);
                 }}
                 className={`${styles.bookTabBtn} ${selectedBookIndex === idx ? styles.bookTabBtnActive : ''}`}
               >
@@ -400,37 +400,35 @@ export default function ExamGuidancePage() {
         )}
 
         <div className={styles.bookCard}>
-          {/* Left Media: Cover Thumbnail or 3D Realistic Book Cover */}
+          {/* Left Media: Cover Thumbnail(s) or 3D Realistic Book Cover */}
           <div className={styles.bookMedia}>
-            {selectedBook.coverImage && !imageError ? (
-              <div className={styles.bookCoverWrapper}>
-                <img 
-                  src={getBookCoverUrl(selectedBook.coverImage)} 
-                  alt={selectedBook.title}
-                  className={styles.bookCover}
-                  onError={() => setImageError(true)}
-                />
+            <BookThumbnailGallery
+              thumbnails={getBookThumbnails(selectedBook)}
+              title={selectedBook.title}
+              variant="spotlight"
+              badge={
                 <div className={styles.bookBadgeFloating}>
                   ★ Best Seller
                 </div>
-              </div>
-            ) : (
-              /* Realistic 3D Book Cover Presentation when no custom image is uploaded */
-              <div className={styles.realisticBook}>
-                <span className={styles.realisticBookBadge}>★ Official Guidebook</span>
-                <div>
-                  <div className={styles.realisticBookTitle}>
-                    {selectedBook.title}
+              }
+              fallback={
+                /* Realistic 3D Book Cover Presentation when no custom image is uploaded */
+                <div className={styles.realisticBook}>
+                  <span className={styles.realisticBookBadge}>★ Official Guidebook</span>
+                  <div>
+                    <div className={styles.realisticBookTitle}>
+                      {selectedBook.title}
+                    </div>
+                    <div className={styles.realisticBookTagline}>
+                      A Small Book That Can Make a Big Difference!
+                    </div>
                   </div>
-                  <div className={styles.realisticBookTagline}>
-                    A Small Book That Can Make a Big Difference!
+                  <div className={styles.realisticBookAuthor}>
+                    Written by Avinash S. Gore
                   </div>
                 </div>
-                <div className={styles.realisticBookAuthor}>
-                  Written by Avinash S. Gore
-                </div>
-              </div>
-            )}
+              }
+            />
 
             <div style={{ marginTop: '1.25rem', textAlign: 'center' }}>
               <span style={{ fontSize: '0.85rem', color: '#6B7280', fontWeight: '500' }}>
@@ -465,9 +463,11 @@ export default function ExamGuidancePage() {
             <div className={styles.bookTagline}>
               A Small Book That Can Make a Big Difference!
             </div>
-            <p className={styles.bookDescription}>
-              {selectedBook.description || "Written specifically for students and young learners, Come On… You Can Do It! is a simple, practical, and deeply motivational guide designed to transform learning habits and examination results."}
-            </p>
+            <ReadMoreText
+              text={selectedBook.description || "Written specifically for students and young learners, Come On… You Can Do It! is a simple, practical, and deeply motivational guide designed to transform learning habits and examination results."}
+              lines={4}
+              className={styles.bookDescription}
+            />
             <p className={styles.bookDescription}>
               Unlike conventional, dry academic manuals, it zooms straight into how human psychology, memory encoding, and stress response actually work during test preparation. Through lucid explanations, relatable real-world examples, and easy-to-adopt techniques, the book helps you build a winning routine.
             </p>
@@ -526,21 +526,21 @@ export default function ExamGuidancePage() {
             <div className={styles.moreBooksGrid}>
               {books.map((b, idx) => (
                 <div key={b._id || idx} className={styles.moreBookCard}>
-                  <div className={styles.moreBookThumbWrapper}>
-                    {b.coverImage ? (
-                      <img 
-                        src={getBookCoverUrl(b.coverImage)} 
-                        alt={b.title} 
-                        className={styles.moreBookThumb} 
-                      />
-                    ) : (
-                      <div style={{ textAlign: 'center', padding: '1rem', color: '#4B5563', fontWeight: '700' }}>
-                        📖 {b.title}
+                  <BookThumbnailGallery
+                    thumbnails={getBookThumbnails(b)}
+                    title={b.title}
+                    variant="compact"
+                    wrapperStyle={{ marginBottom: '1rem' }}
+                    fallback={
+                      <div className={styles.moreBookThumbWrapper}>
+                        <div style={{ textAlign: 'center', padding: '1rem', color: '#4B5563', fontWeight: '700' }}>
+                          📖 {b.title}
+                        </div>
                       </div>
-                    )}
-                  </div>
+                    }
+                  />
                   <h4 className={styles.moreBookTitle}>{b.title}</h4>
-                  <p className={styles.moreBookDesc}>{b.description}</p>
+                  <ReadMoreText text={b.description} lines={3} className={styles.moreBookDesc} />
                   <div className={styles.moreBookPrice}>₹{b.price}</div>
                   <div style={{ display: 'flex', gap: '0.5rem' }}>
                     <button

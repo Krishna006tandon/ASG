@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import styles from './gallery.module.css';
 import { getImageUrl } from '@/lib/imageHelper';
+import ReadMoreText from '@/components/ReadMoreText';
 
 // Fallback initial workshops in case DB is initially waiting for first admin entries
 const FALLBACK_WORKSHOPS = [
@@ -266,7 +267,12 @@ export default function GalleryPage() {
                     <span>{workshop.location}</span>
                   </div>
 
-                  <p className={styles.desc}>{workshop.description}</p>
+                  <ReadMoreText
+                    text={workshop.description}
+                    lines={3}
+                    className={styles.desc}
+                    stopPropagation={true}
+                  />
 
                   {/* Thumbnail Strip */}
                   {hasImages && workshop.images.length > 1 && (

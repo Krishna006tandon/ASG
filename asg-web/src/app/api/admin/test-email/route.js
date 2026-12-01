@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import { sendEmail } from '@/lib/mailer';
 import { adminNotificationTemplate } from '@/lib/emailTemplates';
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const body = await req.json().catch(() => ({}));
     const targetEmail = body.to || process.env.ADMIN_EMAIL || process.env.FROM_EMAIL;
 

@@ -13,17 +13,14 @@ export default function AdminDashboard() {
     const fetchDashboardData = async () => {
       try {
         const token = localStorage.getItem('asg_token');
-        if (!token) {
-          window.location.href = '/login';
+        const res = await fetch('/api/admin/dashboard', {
+          headers: token ? { Authorization: `Bearer ${token}` } : {}
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          window.location.href = res.status === 401 ? '/login?redirect=/admin' : '/';
           return;
         }
-
-        const res = await fetch('/api/admin/dashboard', {
-          headers: {
-            // In a real app, pass the authorization token
-            // 'Authorization': `Bearer ${token}` 
-          }
-        });
 
         if (!res.ok) {
           throw new Error('Failed to fetch dashboard data');

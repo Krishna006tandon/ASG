@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import StarRating from '@/components/StarRating';
 import ReviewModal from '@/components/ReviewModal';
+import ReadMoreText from '@/components/ReadMoreText';
 import { STATIC_REVIEWS, getStaticReviewStats } from '@/lib/staticReviews';
 
 export default function ReviewsPage() {
@@ -342,15 +343,16 @@ export default function ReviewsPage() {
                   <StarRating rating={rev.rating} readOnly={true} size={16} />
                 </div>
 
-                <p style={{
-                  color: '#374151',
-                  fontSize: '0.95rem',
-                  lineHeight: '1.7',
-                  marginBottom: '1.25rem',
-                  whiteSpace: 'pre-line'
-                }}>
-                  {rev.comment}
-                </p>
+                <ReadMoreText
+                  text={rev.comment}
+                  lines={4}
+                  style={{
+                    color: '#374151',
+                    fontSize: '0.95rem',
+                    lineHeight: '1.7',
+                    marginBottom: '1.25rem',
+                  }}
+                />
               </div>
 
               <div style={{ borderTop: '1px solid #F3F4F6', paddingTop: '1rem', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end' }}>

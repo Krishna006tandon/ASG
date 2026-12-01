@@ -7,6 +7,7 @@ import StarRating from '@/components/StarRating';
 import ReviewModal from '@/components/ReviewModal';
 import ReviewsListModal from '@/components/ReviewsListModal';
 import EmailOtpModal from '@/components/EmailOtpModal';
+import ReadMoreText from '@/components/ReadMoreText';
 
 export default function Seminars() {
   const [seminars, setSeminars] = useState([]);
@@ -100,10 +101,10 @@ export default function Seminars() {
 
   const fetchSeminars = async () => {
     try {
-      const res = await fetch('/api/admin/seminars');
+      const res = await fetch('/api/seminars');
       if (res.ok) {
         const data = await res.json();
-        setSeminars(data);
+        setSeminars(Array.isArray(data) ? data : []);
       }
     } catch (error) {
       console.error("Failed to load seminars", error);
@@ -414,7 +415,7 @@ export default function Seminars() {
                     <div className={styles.locationInfo}>
                       📍 {seminar.locationAddress}
                     </div>
-                    <p className={styles.desc}>{seminar.description}</p>
+                    <ReadMoreText text={seminar.description} lines={3} className={styles.desc} buttonColor="#059669" />
                   </div>
                   
                   <div className={styles.actionBlock}>

@@ -36,6 +36,18 @@ const ConsultationSchema = new mongoose.Schema({
     updatedAt: { type: Date, default: null }
   },
 
+  // Mandatory Signed Entrepreneurship Mentorship Agreement
+  mentorshipAgreement: {
+    signed: { type: Boolean, default: false },
+    menteeName: { type: String, default: '' },
+    businessName: { type: String, default: '' },
+    registrationDate: { type: String, default: '' },
+    signatureType: { type: String, enum: ['draw', 'typed'], default: 'draw' },
+    signatureData: { type: String, default: '' },
+    signedAt: { type: Date, default: null },
+    acceptedTerms: { type: Boolean, default: false }
+  },
+
   status: { 
     type: String, 
     enum: ['Pending', 'Confirmed', 'Completed', 'Cancelled'],

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import path from 'path';
 import fs from 'fs/promises';
 
@@ -6,6 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const formData = await req.formData();
     let files = formData.getAll('files');
     if (!files || files.length === 0) {

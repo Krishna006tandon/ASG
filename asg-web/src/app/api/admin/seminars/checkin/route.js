@@ -2,23 +2,14 @@ import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import SeminarRegistration from '@/models/SeminarRegistration';
 import Seminar from '@/models/Seminar';
-import { authenticateApi } from '@/lib/auth';
-import User from '@/models/User';
+import { requireAdmin } from '@/lib/auth';
 
 export async function POST(req) {
   try {
-    const decoded = await authenticateApi(req);
-    if (!decoded) {
-      return NextResponse.json({ status: 'unverified', error: 'Unauthorized. Please login as admin.' }, { status: 401 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     await connectToDatabase();
-    
-    // Check if user is admin
-    const user = await User.findById(decoded.userId);
-    if (!user || user.role !== 'admin') {
-      return NextResponse.json({ status: 'unverified', error: 'Forbidden: Admins only' }, { status: 403 });
-    }
 
     const { ticketNumber } = await req.json();
 

@@ -7,17 +7,98 @@ import styles from './adminLayout.module.css';
 
 export default function AdminShell({ children }) {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [authStatus, setAuthStatus] = useState('checking'); // 'checking' | 'authorized' | 'unauthorized'
+  const [adminUser, setAdminUser] = useState(null);
   const pathname = usePathname();
+  const [prevPathname, setPrevPathname] = useState(pathname);
+
+  if (pathname !== prevPathname) {
+    setPrevPathname(pathname);
+    setIsSidebarOpen(false);
+  }
 
   useEffect(() => {
-    setIsSidebarOpen(false);
+    let active = true;
+
+    const verifyAdminSession = async () => {
+      try {
+        const token = localStorage.getItem('asg_token');
+        const headers = token ? { Authorization: `Bearer ${token}` } : {};
+        const res = await fetch('/api/auth/session', {
+          headers,
+          cache: 'no-store',
+        });
+
+        if (!res.ok) {
+          if (active) {
+            setAuthStatus('unauthorized');
+            localStorage.removeItem('asg_token');
+            localStorage.removeItem('asg_role');
+            localStorage.removeItem('asg_user');
+            window.location.replace(`/login?redirect=${encodeURIComponent(pathname || '/admin')}`);
+          }
+          return;
+        }
+
+        const data = await res.json();
+        if (!data.authenticated || !data.user || data.user.role !== 'admin') {
+          if (active) {
+            setAuthStatus('unauthorized');
+            window.location.replace('/');
+          }
+          return;
+        }
+
+        if (active) {
+          setAdminUser(data.user);
+          setAuthStatus('authorized');
+        }
+      } catch (err) {
+        if (active) {
+          setAuthStatus('unauthorized');
+          window.location.replace('/login?redirect=/admin');
+        }
+      }
+    };
+
+    verifyAdminSession();
+
+    return () => {
+      active = false;
+    };
   }, [pathname]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (e) {}
     localStorage.removeItem('asg_token');
     localStorage.removeItem('asg_role');
+    localStorage.removeItem('asg_user');
     window.location.href = '/login';
   };
+
+  if (authStatus !== 'authorized') {
+    return (
+      <div style={{
+        minHeight: '100vh',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        background: '#F8FAFC',
+        color: '#334155',
+        gap: '0.75rem',
+        padding: '2rem',
+        textAlign: 'center'
+      }}>
+        <div style={{ fontSize: '2rem' }}>🔒</div>
+        <h2 style={{ margin: 0, fontSize: '1.25rem', color: '#0F172A' }}>
+          {authStatus === 'checking' ? 'Verifying admin access...' : 'Unauthorized access. Redirecting...'}
+        </h2>
+      </div>
+    );
+  }
 
   return (
     <div className={styles.adminWrapper}>
@@ -59,8 +140,8 @@ export default function AdminShell({ children }) {
           <Link href="/admin/past-workshops">Past Workshops &amp; Gallery</Link>
           <Link href="/admin/scanner">QR Check-In Scanner</Link>
           <Link href="/admin/appointments">Consulting &amp; Start-up</Link>
-          <Link href="/admin/content">Content & Blogs</Link>
-          <Link href="/admin/reviews">Reviews & Feedback</Link>
+          <Link href="/admin/content">Content &amp; Blogs</Link>
+          <Link href="/admin/reviews">Reviews &amp; Feedback</Link>
           <Link href="/admin/college-reviews">College Reviews &amp; QR</Link>
         </nav>
 
@@ -91,8 +172,8 @@ export default function AdminShell({ children }) {
           </div>
 
           <div className={styles.profile}>
-            <span>Admin User</span>
-            <div className={styles.avatar}>A</div>
+            <span>{adminUser?.name || 'Admin User'}</span>
+            <div className={styles.avatar}>{(adminUser?.name || 'A')[0].toUpperCase()}</div>
           </div>
         </header>
 

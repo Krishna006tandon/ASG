@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import CollegeReview from '@/models/CollegeReview';
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const { reviews, defaultWorkshopTitle } = await req.json();
 
     if (!Array.isArray(reviews) || reviews.length === 0) {

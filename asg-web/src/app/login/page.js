@@ -27,10 +27,19 @@ export default function Login() {
         localStorage.setItem('asg_token', data.token);
         localStorage.setItem('asg_role', data.user.role);
         localStorage.setItem('asg_user', JSON.stringify(data.user));
-        // Simulate redirect
+
         setTimeout(() => {
-          window.location.href = data.user.role === 'admin' ? '/admin' : '/';
-        }, 1500);
+          const params = new URLSearchParams(window.location.search);
+          const redirectTarget = params.get('redirect');
+          const safeRedirect = redirectTarget && redirectTarget.startsWith('/') && !redirectTarget.startsWith('//')
+            ? redirectTarget
+            : null;
+          if (data.user.role === 'admin') {
+            window.location.href = safeRedirect || '/admin';
+          } else {
+            window.location.href = (safeRedirect && !safeRedirect.startsWith('/admin')) ? safeRedirect : '/';
+          }
+        }, 800);
       } else {
         setStatus(`Error: ${data.error}`);
       }
@@ -87,7 +96,7 @@ export default function Login() {
         </form>
 
         <div className={styles.footer}>
-          <p>Don't have an account? <Link href="/register">Register here</Link></p>
+          <p>Don&apos;t have an account? <Link href="/register">Register here</Link></p>
         </div>
       </div>
     </main>

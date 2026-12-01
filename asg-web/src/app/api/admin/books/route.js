@@ -1,11 +1,33 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import Book from '@/models/Book';
 import { writeFile, mkdir } from 'fs/promises';
 import path from 'path';
 
+function normalizeBookImages(coverImages, coverImage) {
+  const result = [];
+  const seen = new Set();
+  const candidates = Array.isArray(coverImages) ? coverImages : (coverImage ? [coverImage] : []);
+  for (const img of candidates) {
+    if (typeof img === 'string') {
+      const trimmed = img.trim();
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        result.push(trimmed);
+      }
+    }
+  }
+  if (typeof coverImage === 'string' && coverImage.trim() && !seen.has(coverImage.trim())) {
+    result.unshift(coverImage.trim());
+  }
+  return result;
+}
+
 export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const books = await Book.find({}).sort({ createdAt: -1 }).lean();
     return NextResponse.json(books, { status: 200 });
@@ -16,6 +38,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     
     const data = await req.json();
@@ -30,12 +54,15 @@ export async function POST(req) {
       physicalPrice,
       shippingCost,
       ebookUrl,
-      coverImage
+      coverImage,
+      coverImages
     } = data;
 
     if (!title || !description || !price) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
+
+    const normalizedImages = normalizeBookImages(coverImages, coverImage);
 
     const newBook = await Book.create({
       title,
@@ -47,7 +74,8 @@ export async function POST(req) {
       shippingCost: Boolean(hasPhysicalBook) ? Number(shippingCost || 0) : 0,
       stock: Number(stock) || 0,
       ebookUrl: ebookUrl || '',
-      coverImage: coverImage || ''
+      coverImage: normalizedImages[0] || '',
+      coverImages: normalizedImages
     });
 
     return NextResponse.json(newBook, { status: 201 });

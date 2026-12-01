@@ -1,10 +1,11 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import styles from './ecommerce.module.css';
 
 import { upload } from '@vercel/blob/client';
-import { getBookCoverUrl } from '@/lib/imageHelper';
+import { getBookCoverUrl, getBookThumbnails } from '@/lib/imageHelper';
+import ReadMoreText from '@/components/ReadMoreText';
 
 export default function EcommerceSettings() {
   const [books, setBooks] = useState([]);
@@ -21,9 +22,9 @@ export default function EcommerceSettings() {
   const [stock, setStock] = useState('');
   const [hasPhysicalBook, setHasPhysicalBook] = useState(false);
   const [file, setFile] = useState(null);
-  const [coverImageFile, setCoverImageFile] = useState(null);
-  const [coverImageUrl, setCoverImageUrl] = useState('');
-  const [coverImagePreview, setCoverImagePreview] = useState('');
+  const [thumbnails, setThumbnails] = useState([]); // [{ id, url, file, previewUrl }]
+  const [thumbnailUrlInput, setThumbnailUrlInput] = useState('');
+  const thumbInputRef = useRef(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [editingId, setEditingId] = useState(null); // Track item being edited
   const [previewUrl, setPreviewUrl] = useState(null); // Track PDF preview URL
@@ -46,11 +47,66 @@ export default function EcommerceSettings() {
   };
 
   const handleThumbnailChange = (e) => {
-    const selected = e.target.files[0];
-    if (selected) {
-      setCoverImageFile(selected);
-      setCoverImagePreview(URL.createObjectURL(selected));
+    const selectedFiles = Array.from(e.target.files || []);
+    if (selectedFiles.length > 0) {
+      const added = selectedFiles.map((selected, idx) => ({
+        id: `local-${Date.now()}-${idx}-${Math.random().toString(36).slice(2, 7)}`,
+        url: '',
+        file: selected,
+        previewUrl: URL.createObjectURL(selected),
+      }));
+      setThumbnails((prev) => [...prev, ...added]);
     }
+    if (thumbInputRef.current) {
+      thumbInputRef.current.value = '';
+    }
+  };
+
+  const handleAddThumbnailUrl = () => {
+    const trimmed = thumbnailUrlInput.trim();
+    if (!trimmed) return;
+    setThumbnails((prev) => [
+      ...prev,
+      {
+        id: `url-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+        url: trimmed,
+        file: null,
+        previewUrl: trimmed,
+      },
+    ]);
+    setThumbnailUrlInput('');
+  };
+
+  const handleRemoveThumbnail = (id) => {
+    setThumbnails((prev) => {
+      const target = prev.find((t) => t.id === id);
+      if (target?.file && target.previewUrl?.startsWith('blob:')) {
+        URL.revokeObjectURL(target.previewUrl);
+      }
+      return prev.filter((t) => t.id !== id);
+    });
+  };
+
+  const handleMoveThumbnail = (index, direction) => {
+    setThumbnails((prev) => {
+      const targetIdx = index + direction;
+      if (targetIdx < 0 || targetIdx >= prev.length) return prev;
+      const updated = [...prev];
+      const [moved] = updated.splice(index, 1);
+      updated.splice(targetIdx, 0, moved);
+      return updated;
+    });
+  };
+
+  const handleSetMainThumbnail = (index) => {
+    if (index === 0) return;
+    setThumbnails((prev) => {
+      if (index < 0 || index >= prev.length) return prev;
+      const updated = [...prev];
+      const [picked] = updated.splice(index, 1);
+      updated.unshift(picked);
+      return updated;
+    });
   };
 
   const handleEditClick = (book) => {
@@ -64,9 +120,14 @@ export default function EcommerceSettings() {
     setShippingCost(book.shippingCost || '');
     setStock(book.stock);
     setFile(null); // Force them to keep existing file if not re-uploading
-    setCoverImageFile(null);
-    setCoverImageUrl(book.coverImage || '');
-    setCoverImagePreview(book.coverImage || '');
+    const existingThumbs = getBookThumbnails(book).map((url, idx) => ({
+      id: `existing-${idx}-${Date.now()}`,
+      url,
+      file: null,
+      previewUrl: url,
+    }));
+    setThumbnails(existingThumbs);
+    setThumbnailUrlInput('');
   };
 
   const handleCancelEdit = () => {
@@ -80,9 +141,52 @@ export default function EcommerceSettings() {
     setShippingCost('');
     setStock('');
     setFile(null);
-    setCoverImageFile(null);
-    setCoverImageUrl('');
-    setCoverImagePreview('');
+    setThumbnails((prev) => {
+      prev.forEach((t) => {
+        if (t?.file && t.previewUrl?.startsWith('blob:')) {
+          URL.revokeObjectURL(t.previewUrl);
+        }
+      });
+      return [];
+    });
+    setThumbnailUrlInput('');
+    if (thumbInputRef.current) {
+      thumbInputRef.current.value = '';
+    }
+  };
+
+  const uploadSingleThumbnail = async (imageFile) => {
+    try {
+      const form = new FormData();
+      form.append('file', imageFile);
+      const upRes = await fetch('/api/admin/books/upload', {
+        method: 'POST',
+        body: form
+      });
+      if (upRes.ok) {
+        const upData = await upRes.json();
+        if (upData.url) {
+          return upData.url;
+        }
+      }
+      throw new Error('Upload endpoint fallback');
+    } catch (upErr) {
+      console.warn('Server upload failed, attempting client upload:', upErr);
+      try {
+        const cleanThumbName = imageFile.name.split('.')[0].replace(/[^a-zA-Z0-9]/g, '_');
+        const ext = imageFile.name.split('.').pop() || 'png';
+        const safeThumbName = `thumb-${cleanThumbName}-${Date.now()}.${ext}`;
+
+        const thumbBlob = await upload(safeThumbName, imageFile, {
+          access: 'private',
+          handleUploadUrl: '/api/upload',
+        });
+        return thumbBlob.url;
+      } catch (blobErr) {
+        console.error('All upload methods failed:', blobErr);
+        return '';
+      }
+    }
   };
 
   const handleAddBook = async (e) => {
@@ -105,40 +209,20 @@ export default function EcommerceSettings() {
         ebookUrl = newBlob.url;
       }
 
-      // If a thumbnail image file is selected, upload via /api/admin/books/upload with fallback
-      let finalCoverImage = coverImageUrl;
-      if (coverImageFile) {
-        try {
-          const form = new FormData();
-          form.append('file', coverImageFile);
-          const upRes = await fetch('/api/admin/books/upload', {
-            method: 'POST',
-            body: form
-          });
-          if (upRes.ok) {
-            const upData = await upRes.json();
-            if (upData.url) {
-              finalCoverImage = upData.url;
-            }
-          } else {
-            throw new Error('Upload endpoint fallback');
-          }
-        } catch (upErr) {
-          console.warn('Server upload failed, attempting client upload:', upErr);
-          try {
-            const cleanThumbName = coverImageFile.name.split('.')[0].replace(/[^a-zA-Z0-9]/g, '_');
-            const ext = coverImageFile.name.split('.').pop() || 'png';
-            const safeThumbName = `thumb-${cleanThumbName}-${Date.now()}.${ext}`;
-
-            const thumbBlob = await upload(safeThumbName, coverImageFile, {
-              access: 'private',
-              handleUploadUrl: '/api/upload',
-            });
-            finalCoverImage = thumbBlob.url;
-          } catch (blobErr) {
-            console.error('All upload methods failed:', blobErr);
-          }
+      // Upload all pending local thumbnail files and preserve thumbnail order
+      const finalCoverImages = [];
+      for (const item of thumbnails) {
+        if (item.file) {
+          const uploadedUrl = await uploadSingleThumbnail(item.file);
+          if (uploadedUrl) finalCoverImages.push(uploadedUrl);
+        } else if (item.url && item.url.trim()) {
+          finalCoverImages.push(item.url.trim());
         }
+      }
+
+      // Include any URL left in the input box if admin didn't click "+ Add URL"
+      if (thumbnailUrlInput.trim()) {
+        finalCoverImages.push(thumbnailUrlInput.trim());
       }
 
       const payload = {
@@ -151,7 +235,8 @@ export default function EcommerceSettings() {
         shippingCost: hasPhysicalBook ? shippingCost : 0,
         stock,
         ebookUrl,
-        coverImage: finalCoverImage
+        coverImage: finalCoverImages[0] || '',
+        coverImages: finalCoverImages
       };
 
       const url = editingId ? `/api/admin/books/${editingId}` : '/api/admin/books';
@@ -279,58 +364,146 @@ export default function EcommerceSettings() {
             )}
 
             <div className={styles.inputGroup}>
-              <label>Book Thumbnail / Cover Image {editingId && '(Optional: Leave empty to keep existing)'}</label>
-              
-              <div style={{ display: 'flex', gap: '1rem', alignItems: 'center', margin: '0.5rem 0' }}>
-                {coverImagePreview ? (
-                  <div style={{ position: 'relative', width: '65px', height: '88px', borderRadius: '6px', overflow: 'hidden', border: '1px solid #D1D5DB', flexShrink: 0 }}>
-                    <img 
-                      src={getBookCoverUrl(coverImagePreview)} 
-                      alt="Thumbnail preview" 
-                      style={{ width: '100%', height: '100%', objectFit: 'contain', background: '#F9FAFB' }} 
-                    />
-                    <button 
-                      type="button" 
-                      onClick={() => {
-                        setCoverImageFile(null);
-                        setCoverImageUrl('');
-                        setCoverImagePreview('');
-                      }}
-                      style={{
-                        position: 'absolute', top: 2, right: 2, background: 'rgba(0,0,0,0.65)', color: 'white',
-                        border: 'none', borderRadius: '50%', width: '18px', height: '18px', fontSize: '11px',
-                        cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
-                      }}
-                      title="Remove thumbnail"
-                    >
-                      &times;
-                    </button>
-                  </div>
-                ) : (
-                  <div style={{ width: '65px', height: '88px', borderRadius: '6px', background: '#F3F4F6', border: '1px dashed #D1D5DB', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: '0.7rem', textAlign: 'center', padding: '0.25rem', flexShrink: 0 }}>
-                    No Cover
-                  </div>
-                )}
-                
-                <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '0.4rem' }}>
-                  <input 
-                    type="file" 
-                    accept="image/png, image/jpeg, image/webp, image/jpg" 
-                    onChange={handleThumbnailChange} 
-                  />
-                  <input 
-                    type="url" 
-                    placeholder="Or paste image URL (https://...)" 
-                    value={coverImageUrl} 
-                    onChange={(e) => {
-                      setCoverImageUrl(e.target.value);
-                      setCoverImagePreview(e.target.value);
-                    }}
-                    style={{ fontSize: '0.85rem', padding: '0.4rem' }}
+              <label>
+                Book Thumbnails / Cover Images ({thumbnails.length}) {editingId && '(Leave as-is to keep existing)'}
+              </label>
+
+              {/* Upload Multiple Files + Add URL */}
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem', background: '#F8FAFC', padding: '0.85rem', borderRadius: '8px', border: '1px solid #E2E8F0' }}>
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center', flexWrap: 'wrap' }}>
+                  <input
+                    ref={thumbInputRef}
+                    type="file"
+                    multiple
+                    accept="image/png, image/jpeg, image/webp, image/jpg"
+                    onChange={handleThumbnailChange}
+                    style={{ flex: 1, minWidth: '180px' }}
                   />
                 </div>
+
+                <div style={{ display: 'flex', gap: '0.5rem', alignItems: 'center' }}>
+                  <input
+                    type="url"
+                    placeholder="Or paste image URL (https://...) and click Add"
+                    value={thumbnailUrlInput}
+                    onChange={(e) => setThumbnailUrlInput(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        handleAddThumbnailUrl();
+                      }
+                    }}
+                    style={{ fontSize: '0.85rem', padding: '0.45rem 0.6rem', flex: 1 }}
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAddThumbnailUrl}
+                    className="btn-secondary"
+                    style={{ padding: '0.45rem 0.85rem', fontSize: '0.82rem', whiteSpace: 'nowrap' }}
+                  >
+                    + Add URL
+                  </button>
+                </div>
+
+                {/* Preview Grid */}
+                {thumbnails.length > 0 ? (
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(92px, 1fr))', gap: '0.65rem', marginTop: '0.25rem' }}>
+                    {thumbnails.map((thumb, idx) => (
+                      <div
+                        key={thumb.id}
+                        style={{
+                          position: 'relative',
+                          borderRadius: '8px',
+                          border: idx === 0 ? '2px solid #7942B5' : '1px solid #D1D5DB',
+                          background: '#FFFFFF',
+                          padding: '0.3rem',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '0.25rem'
+                        }}
+                      >
+                        <div style={{ position: 'relative', width: '100%', height: '100px', borderRadius: '5px', overflow: 'hidden', background: '#F9FAFB' }}>
+                          <img
+                            src={getBookCoverUrl(thumb.previewUrl)}
+                            alt={`Thumbnail ${idx + 1}`}
+                            style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                          />
+                          {idx === 0 && (
+                            <span style={{
+                              position: 'absolute', bottom: 3, left: 3,
+                              background: '#7942B5', color: 'white',
+                              fontSize: '0.6rem', fontWeight: 700, padding: '1px 5px', borderRadius: '4px'
+                            }}>
+                              Main Cover
+                            </span>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveThumbnail(thumb.id)}
+                            style={{
+                              position: 'absolute', top: 3, right: 3,
+                              background: 'rgba(0,0,0,0.7)', color: 'white',
+                              border: 'none', borderRadius: '50%', width: '18px', height: '18px',
+                              fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center'
+                            }}
+                            title="Remove thumbnail"
+                          >
+                            &times;
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.2rem' }}>
+                          <button
+                            type="button"
+                            onClick={() => handleMoveThumbnail(idx, -1)}
+                            disabled={idx === 0}
+                            title="Move left"
+                            style={{
+                              flex: 1, fontSize: '0.72rem', padding: '0.15rem', borderRadius: '4px',
+                              border: '1px solid #E5E7EB', background: idx === 0 ? '#F3F4F6' : '#FFFFFF',
+                              cursor: idx === 0 ? 'not-allowed' : 'pointer', opacity: idx === 0 ? 0.45 : 1
+                            }}
+                          >
+                            ←
+                          </button>
+                          {idx !== 0 && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetMainThumbnail(idx)}
+                              title="Set as Main Cover"
+                              style={{
+                                fontSize: '0.65rem', padding: '0.15rem 0.3rem', borderRadius: '4px',
+                                border: '1px solid #DDD6FE', background: '#F5F3FF', color: '#6D28D9',
+                                fontWeight: 700, cursor: 'pointer'
+                              }}
+                            >
+                              Main
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleMoveThumbnail(idx, 1)}
+                            disabled={idx === thumbnails.length - 1}
+                            title="Move right"
+                            style={{
+                              flex: 1, fontSize: '0.72rem', padding: '0.15rem', borderRadius: '4px',
+                              border: '1px solid #E5E7EB', background: idx === thumbnails.length - 1 ? '#F3F4F6' : '#FFFFFF',
+                              cursor: idx === thumbnails.length - 1 ? 'not-allowed' : 'pointer', opacity: idx === thumbnails.length - 1 ? 0.45 : 1
+                            }}
+                          >
+                            →
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ padding: '0.6rem', borderRadius: '6px', background: '#F3F4F6', border: '1px dashed #D1D5DB', color: '#6B7280', fontSize: '0.8rem', textAlign: 'center' }}>
+                    No thumbnails added yet. Select one or multiple images (front cover, back cover, sample pages).
+                  </div>
+                )}
               </div>
-              <small style={{ color: '#6B7280' }}>Recommended: portrait aspect ratio (JPG, PNG, WebP). Hosted on Vercel Blob.</small>
+              <small style={{ color: '#6B7280' }}>Recommended: portrait aspect ratio (JPG, PNG, WebP). You can upload multiple images at once or add more sequentially.</small>
             </div>
 
             <div className={styles.inputGroup}>
@@ -372,26 +545,42 @@ export default function EcommerceSettings() {
                     <td colSpan="5" style={{textAlign: 'center', padding: '1rem'}}>No items in your store yet.</td>
                   </tr>
                 ) : (
-                  books.map(book => (
+                  books.map(book => {
+                    const bookThumbs = getBookThumbnails(book);
+                    return (
                     <tr key={book._id}>
                       <td style={{maxWidth: '280px'}}>
-                        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-                          {book.coverImage ? (
-                            <img 
-                              src={getBookCoverUrl(book.coverImage)} 
-                              alt={book.title} 
-                              style={{ width: '42px', height: '56px', objectFit: 'contain', background: '#F9FAFB', borderRadius: '4px', border: '1px solid #E5E7EB', flexShrink: 0 }} 
-                            />
+                        <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'flex-start' }}>
+                          {bookThumbs.length > 0 ? (
+                            <div style={{ position: 'relative', flexShrink: 0 }}>
+                              <img 
+                                src={getBookCoverUrl(bookThumbs[0])} 
+                                alt={book.title} 
+                                style={{ width: '42px', height: '56px', objectFit: 'contain', background: '#F9FAFB', borderRadius: '4px', border: '1px solid #E5E7EB', display: 'block' }} 
+                              />
+                              {bookThumbs.length > 1 && (
+                                <span style={{
+                                  position: 'absolute', bottom: -4, right: -4,
+                                  background: '#7942B5', color: 'white',
+                                  fontSize: '0.62rem', fontWeight: 700, padding: '1px 4px',
+                                  borderRadius: '999px', border: '1px solid white'
+                                }}>
+                                  +{bookThumbs.length - 1}
+                                </span>
+                              )}
+                            </div>
                           ) : (
                             <div style={{ width: '42px', height: '56px', background: '#F3F4F6', borderRadius: '4px', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9CA3AF', fontSize: '0.65rem', fontWeight: 'bold', flexShrink: 0, textAlign: 'center', lineHeight: '1.2', padding: '2px' }}>
                               No Cover
                             </div>
                           )}
-                          <div style={{ overflow: 'hidden' }}>
+                          <div style={{ overflow: 'hidden', minWidth: 0 }}>
                             <div style={{fontWeight: 600, color: '#111827'}}>{book.title}</div>
-                            <div style={{fontSize: '0.8rem', color: '#6B7280', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '200px', marginBottom: '0.25rem'}}>
-                              {book.description}
-                            </div>
+                            <ReadMoreText
+                              text={book.description}
+                              lines={2}
+                              style={{ fontSize: '0.8rem', color: '#6B7280', maxWidth: '210px', marginBottom: '0.25rem' }}
+                            />
                             {book.ebookUrl && (
                               <button 
                                 type="button"
@@ -449,7 +638,8 @@ export default function EcommerceSettings() {
                         </button>
                       </td>
                     </tr>
-                  ))
+                    );
+                  })
                 )}
               </tbody>
             </table>

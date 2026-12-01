@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import Blog from '@/models/Blog';
 
 export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const blogs = await Blog.find({}).sort({ createdAt: -1 }).lean();
     return NextResponse.json(blogs, { status: 200 });
@@ -14,6 +17,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { title, excerpt, content, category, readTime } = await req.json();
 

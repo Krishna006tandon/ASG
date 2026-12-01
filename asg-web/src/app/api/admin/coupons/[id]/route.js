@@ -1,14 +1,12 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import Coupon from '@/models/Coupon';
-import { authenticateApi } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 
 export async function PUT(req, { params }) {
   try {
-    const user = await authenticateApi(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const { id } = await params;
     const body = await req.json();
@@ -50,10 +48,8 @@ export async function PUT(req, { params }) {
 
 export async function DELETE(req, { params }) {
   try {
-    const user = await authenticateApi(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const { id } = await params;
     await connectToDatabase();

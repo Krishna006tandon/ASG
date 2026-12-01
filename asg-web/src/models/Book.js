@@ -6,6 +6,7 @@ const BookSchema = new mongoose.Schema({
   originalPrice: { type: Number, default: 0 },
   price: { type: Number, required: true }, // Selling Price
   coverImage: { type: String, default: '' },
+  coverImages: { type: [String], default: [] },
   ebookUrl: { type: String, default: '' }, // For Vercel Blob PDF URL
   hasPhysicalBook: { type: Boolean, default: false },
   physicalPrice: { type: Number, default: 0 },

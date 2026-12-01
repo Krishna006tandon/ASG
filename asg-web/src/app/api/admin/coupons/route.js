@@ -4,14 +4,12 @@ import Coupon from '@/models/Coupon';
 import Book from '@/models/Book';
 import Webinar from '@/models/Webinar';
 import Seminar from '@/models/Seminar';
-import { authenticateApi } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 
 export async function GET(req) {
   try {
-    const user = await authenticateApi(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     await connectToDatabase();
 
@@ -50,10 +48,8 @@ export async function GET(req) {
 
 export async function POST(req) {
   try {
-    const user = await authenticateApi(req);
-    if (!user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
 
     const {
       code,

@@ -7,7 +7,9 @@ import Blog from '@/models/Blog';
 import Review from '@/models/Review';
 import AchievementsGallery from '@/components/AchievementsGallery';
 import TestimonialsSection from '@/components/TestimonialsSection';
-import { getBookCoverUrl } from '@/lib/imageHelper';
+import BookThumbnailGallery from '@/components/BookThumbnailGallery';
+import ReadMoreText from '@/components/ReadMoreText';
+import { getBookThumbnails } from '@/lib/imageHelper';
 import JsonLd from '@/components/JsonLd';
 import { getBookSchema } from '@/lib/seoSchemas';
 
@@ -167,19 +169,12 @@ export default async function Home() {
           <div className={styles.dynamicGrid}>
             {books.map(book => (
               <div key={book._id.toString()} className="glass-card" style={{ display: 'flex', flexDirection: 'column' }}>
-                <div className={styles.bookCoverContainer}>
-                  {book.coverImage ? (
-                    <img 
-                      src={getBookCoverUrl(book.coverImage)} 
-                      alt={book.title} 
-                      className={styles.bookCoverImg} 
-                    />
-                  ) : (
-                    <span style={{ fontSize: '3.5rem', fontWeight: 800, color: '#D1D5DB' }}>
-                      {book.title[0]}
-                    </span>
-                  )}
-                </div>
+                <BookThumbnailGallery
+                  thumbnails={getBookThumbnails(book)}
+                  title={book.title}
+                  variant="card"
+                  wrapperStyle={{ marginBottom: '1.25rem' }}
+                />
 
                 {/* Format Badges */}
                 <div style={{ display: 'flex', gap: '0.4rem', flexWrap: 'wrap', marginBottom: '0.75rem' }}>
@@ -194,9 +189,11 @@ export default async function Home() {
                 </div>
 
                 <h3 style={{ fontSize: '1.25rem', marginBottom: '0.5rem' }}>{book.title}</h3>
-                <p style={{fontSize: '0.9rem', color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.25rem 0', flexGrow: 1}}>
-                  {book.description}
-                </p>
+                <ReadMoreText
+                  text={book.description}
+                  lines={3}
+                  style={{ fontSize: '0.9rem', color: '#4B5563', lineHeight: '1.5', margin: '0 0 1.25rem 0', flexGrow: 1 }}
+                />
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'auto', paddingTop: '0.85rem', borderTop: '1px solid rgba(0,0,0,0.06)' }}>
                   <div>

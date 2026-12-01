@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import StartupSetting from '@/models/StartupSetting';
 
@@ -41,8 +42,10 @@ const DEFAULT_SETTINGS = {
   ]
 };
 
-export async function GET() {
+export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     let setting = await StartupSetting.findOne().lean();
     if (!setting) {
@@ -57,6 +60,8 @@ export async function GET() {
 
 export async function POST(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const body = await req.json();
     const { introVideo, caseStudyVideos } = body;

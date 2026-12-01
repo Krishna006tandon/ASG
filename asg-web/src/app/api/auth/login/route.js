@@ -40,11 +40,21 @@ export async function POST(req) {
       role: user.role 
     });
 
-    return NextResponse.json({ 
+    const response = NextResponse.json({ 
       message: 'Login successful', 
       token, 
       user: { id: user._id, name: user.name, email: user.email, role: user.role } 
     }, { status: 200 });
+
+    response.cookies.set('asg_token', token, {
+      httpOnly: true,
+      sameSite: 'lax',
+      secure: process.env.NODE_ENV === 'production',
+      path: '/',
+      maxAge: 60 * 60 * 24 * 7, // 7 days
+    });
+
+    return response;
 
   } catch (error) {
     console.error('Login Error:', error);

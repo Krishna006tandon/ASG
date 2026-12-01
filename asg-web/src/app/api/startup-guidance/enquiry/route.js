@@ -6,6 +6,45 @@ import { adminNotificationTemplate } from '@/lib/emailTemplates';
 import { authenticateApi } from '@/lib/auth';
 import { verifyEmailOtpStatus } from '@/lib/otpVerification';
 
+function validateMentorshipAgreement(agreement) {
+  if (!agreement || typeof agreement !== 'object') {
+    return { valid: false, error: 'You must read and digitally sign the Entrepreneurship Mentorship Agreement before booking a session.' };
+  }
+  const menteeName = String(agreement.menteeName || '').trim();
+  const businessName = String(agreement.businessName || '').trim();
+  const signatureData = String(agreement.signatureData || '').trim();
+  const signatureType = agreement.signatureType === 'typed' ? 'typed' : 'draw';
+  const registrationDate = String(agreement.registrationDate || '').trim() || new Date().toLocaleDateString('en-IN', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric'
+  });
+
+  if (!agreement.signed || !agreement.acceptedTerms) {
+    return { valid: false, error: 'Please accept and sign the Entrepreneurship Mentorship Agreement before booking.' };
+  }
+  if (!menteeName || !businessName) {
+    return { valid: false, error: 'Please enter your Name and Business / Proposed Venture in the Mentorship Agreement.' };
+  }
+  if (!signatureData) {
+    return { valid: false, error: 'A valid digital signature on the Entrepreneurship Mentorship Agreement is required.' };
+  }
+
+  return {
+    valid: true,
+    data: {
+      signed: true,
+      menteeName,
+      businessName,
+      registrationDate,
+      signatureType,
+      signatureData,
+      signedAt: agreement.signedAt ? new Date(agreement.signedAt) : new Date(),
+      acceptedTerms: true
+    }
+  };
+}
+
 export async function POST(req) {
   try {
     await connectToDatabase();
@@ -23,11 +62,16 @@ export async function POST(req) {
       message, 
       sessionMode = 'Virtual (Google Meet/Zoom)',
       preferredDate,
-      agreementAccepted
+      mentorshipAgreement
     } = body;
 
     if (!name || !email) {
       return NextResponse.json({ error: 'Name and email are required.' }, { status: 400 });
+    }
+
+    const agreementCheck = validateMentorshipAgreement(mentorshipAgreement);
+    if (!agreementCheck.valid) {
+      return NextResponse.json({ error: agreementCheck.error }, { status: 400 });
     }
 
     const cleanEmail = email.trim().toLowerCase();
@@ -43,7 +87,7 @@ export async function POST(req) {
 Current Status / Stage: ${currentStage || 'Not specified'}
 Preferred Mode: ${sessionMode}
 Selected Discussion Areas: ${Array.isArray(challenges) && challenges.length > 0 ? challenges.join(', ') : 'General Discussion'}
-Mentorship Agreement: ${agreementAccepted ? 'Accepted & Agreed' : 'Not specified'}
+Mentorship Agreement: Digitally Signed by ${agreementCheck.data.menteeName} (${agreementCheck.data.businessName}) on ${agreementCheck.data.registrationDate}
 
 Business Idea / Venture Overview:
 ${businessIdea || 'N/A'}
@@ -70,6 +114,7 @@ ${message || 'N/A'}
         specificQuestions: Array.isArray(challenges) ? challenges : [],
         updatedAt: new Date()
       },
+      mentorshipAgreement: agreementCheck.data,
       status: 'Pending',
       paymentStatus: 'Unpaid'
     });
@@ -84,7 +129,7 @@ ${message || 'N/A'}
         
         <p>Dear ${name},</p>
         
-        <p>Thank you for reaching out for <strong>Personal Start-up Guidance</strong>. I have received your enquiry and details regarding your entrepreneurial journey.</p>
+        <p>Thank you for reaching out for <strong>Personal Start-up Guidance</strong>. I have received your enquiry and your digitally signed <strong>Entrepreneurship Mentorship Agreement</strong>.</p>
 
         <p><strong>Next Steps:</strong></p>
         <p style="color: #4b5563; line-height: 1.6;">
@@ -121,7 +166,7 @@ ${message || 'N/A'}
         <p><strong>Current Stage:</strong> ${currentStage || 'N/A'}</p>
         <p><strong>Preferred Mode:</strong> ${sessionMode}</p>
         <p><strong>Preferred Date:</strong> ${preferredDate || 'Flexible'}</p>
-        <p><strong>Mentorship Agreement:</strong> ${agreementAccepted ? '✅ Accepted & Agreed' : 'Not specified'}</p>
+        <p><strong>Mentorship Agreement:</strong> ✅ Digitally Signed by ${agreementCheck.data.menteeName} (${agreementCheck.data.businessName}) on ${agreementCheck.data.registrationDate}</p>
         <p><strong>Discussion Pillars:</strong> ${Array.isArray(challenges) ? challenges.join(', ') : 'N/A'}</p>
         <p><strong>Business Idea / Overview:</strong></p>
         <blockquote style="background:#f3f4f6; padding: 10px; border-left: 3px solid #059669; margin: 0;">${businessIdea || 'N/A'}</blockquote>

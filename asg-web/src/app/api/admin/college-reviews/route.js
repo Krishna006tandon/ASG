@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import CollegeReview from '@/models/CollegeReview';
 
@@ -6,6 +7,8 @@ export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
 
     const { searchParams } = new URL(req.url);
@@ -68,6 +71,8 @@ export async function GET(req) {
 
 export async function DELETE(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
 
@@ -87,6 +92,8 @@ export async function DELETE(req) {
 
 export async function PATCH(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const body = await req.json();
     const { id, isFeatured, status } = body;
 

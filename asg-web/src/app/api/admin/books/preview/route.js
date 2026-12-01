@@ -1,9 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import { get } from '@vercel/blob';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(request) {
+  const auth = await requireAdmin(request);
+  if (auth.error) return auth.error;
+
   const { searchParams } = new URL(request.url);
   const url = searchParams.get('url');
 

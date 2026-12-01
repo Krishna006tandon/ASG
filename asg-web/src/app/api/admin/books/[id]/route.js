@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import Book from '@/models/Book';
 
 export async function DELETE(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
 
@@ -24,6 +27,8 @@ import path from 'path';
 
 export async function PUT(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
     const { id } = await params;
     
@@ -38,7 +43,8 @@ export async function PUT(req, { params }) {
       physicalPrice,
       shippingCost,
       ebookUrl,
-      coverImage
+      coverImage,
+      coverImages
     } = data;
 
     if (!title || !description || !price) {
@@ -60,8 +66,24 @@ export async function PUT(req, { params }) {
       updateData.ebookUrl = ebookUrl;
     }
 
-    if (coverImage !== undefined) {
-      updateData.coverImage = coverImage;
+    if (Array.isArray(coverImages)) {
+      const normalizedImages = [];
+      const seen = new Set();
+      for (const img of coverImages) {
+        if (typeof img === 'string') {
+          const trimmed = img.trim();
+          if (trimmed && !seen.has(trimmed)) {
+            seen.add(trimmed);
+            normalizedImages.push(trimmed);
+          }
+        }
+      }
+      updateData.coverImages = normalizedImages;
+      updateData.coverImage = normalizedImages[0] || '';
+    } else if (coverImage !== undefined) {
+      const trimmed = typeof coverImage === 'string' ? coverImage.trim() : '';
+      updateData.coverImage = trimmed;
+      updateData.coverImages = trimmed ? [trimmed] : [];
     }
 
     const updatedBook = await Book.findByIdAndUpdate(id, updateData, { new: true });

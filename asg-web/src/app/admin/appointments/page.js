@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import MentorshipAgreementModal from '@/components/MentorshipAgreementModal';
 import styles from '../orders/orders.module.css'; // Re-use the table styles from orders
 
 export default function AppointmentsQueue() {
@@ -12,6 +13,7 @@ export default function AppointmentsQueue() {
   const [activeFilter, setActiveFilter] = useState('all'); // 'all' | 'startup' | 'general' | 'career'
   const [selectedAppt, setSelectedAppt] = useState(null); // For detail modal
   const [editingMeetingLink, setEditingMeetingLink] = useState('');
+  const [agreementViewerAppt, setAgreementViewerAppt] = useState(null);
 
   useEffect(() => {
     fetchAppointments();
@@ -452,6 +454,35 @@ ${questions}
                             ⭐ Rated {appt.feedback.rating}/5
                           </span>
                         )}
+
+                        {/* Signed Agreement Indicator */}
+                        {appt.mentorshipAgreement?.signed ? (
+                          <button
+                            type="button"
+                            onClick={() => setAgreementViewerAppt(appt)}
+                            title="Click to view signed Entrepreneurship Mentorship Agreement"
+                            style={{
+                              fontSize: '0.72rem',
+                              background: '#ECFDF5',
+                              color: '#065F46',
+                              border: '1px solid #6EE7B7',
+                              padding: '0.18rem 0.45rem',
+                              borderRadius: '4px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '0.25rem',
+                              width: 'fit-content'
+                            }}
+                          >
+                            ✍️ Agreement Signed (View)
+                          </button>
+                        ) : (
+                          <span style={{ fontSize: '0.72rem', background: '#F1F5F9', color: '#64748B', padding: '0.15rem 0.45rem', borderRadius: '4px', width: 'fit-content' }}>
+                            ✍️ Agreement Not Signed
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td>
@@ -808,6 +839,89 @@ ${questions}
               </div>
             </div>
 
+            {/* SECTION 0: SIGNED ENTREPRENEURSHIP MENTORSHIP AGREEMENT */}
+            <div style={{ marginBottom: '1.5rem' }}>
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
+                <h3 style={{ fontSize: '1.05rem', fontWeight: 800, color: '#0F172A', margin: 0, display: 'flex', alignItems: 'center', gap: '0.4rem' }}>
+                  <span>📜</span> Signed Entrepreneurship Mentorship Agreement
+                </h3>
+                {selectedAppt.mentorshipAgreement?.signed && (
+                  <button
+                    type="button"
+                    onClick={() => setAgreementViewerAppt(selectedAppt)}
+                    style={{
+                      background: '#059669',
+                      color: '#FFFFFF',
+                      border: 'none',
+                      padding: '0.4rem 0.85rem',
+                      borderRadius: '6px',
+                      fontSize: '0.8rem',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '0.35rem'
+                    }}
+                  >
+                    <span>📄</span> View Full Signed Agreement / Print
+                  </button>
+                )}
+              </div>
+
+              {selectedAppt.mentorshipAgreement?.signed ? (
+                <div style={{ background: '#F0FDF4', border: '1px solid #86EFAC', borderRadius: '10px', padding: '1.1rem' }}>
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '0.75rem', marginBottom: '0.85rem', fontSize: '0.86rem' }}>
+                    <div>
+                      <strong style={{ color: '#166534', fontSize: '0.74rem', textTransform: 'uppercase', display: 'block' }}>Mentee / Participant</strong>
+                      <span style={{ color: '#0F172A', fontWeight: 700 }}>{selectedAppt.mentorshipAgreement.menteeName}</span>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#166534', fontSize: '0.74rem', textTransform: 'uppercase', display: 'block' }}>Business / Venture</strong>
+                      <span style={{ color: '#0F172A', fontWeight: 700 }}>{selectedAppt.mentorshipAgreement.businessName}</span>
+                    </div>
+                    <div>
+                      <strong style={{ color: '#166534', fontSize: '0.74rem', textTransform: 'uppercase', display: 'block' }}>Signed Date</strong>
+                      <span style={{ color: '#0F172A', fontWeight: 600 }}>
+                        {selectedAppt.mentorshipAgreement.registrationDate || (selectedAppt.mentorshipAgreement.signedAt ? new Date(selectedAppt.mentorshipAgreement.signedAt).toLocaleDateString('en-IN') : 'N/A')}
+                      </span>
+                    </div>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '0.85rem', alignItems: 'center' }}>
+                    <div style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '0.65rem', textAlign: 'center' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                        Customer Signature
+                      </div>
+                      {selectedAppt.mentorshipAgreement.signatureType === 'draw' && selectedAppt.mentorshipAgreement.signatureData ? (
+                        <img
+                          src={selectedAppt.mentorshipAgreement.signatureData}
+                          alt={`Signature of ${selectedAppt.mentorshipAgreement.menteeName}`}
+                          style={{ maxHeight: '64px', maxWidth: '100%', objectFit: 'contain' }}
+                        />
+                      ) : (
+                        <div style={{ fontFamily: '"Brush Script MT", Georgia, cursive, serif', fontStyle: 'italic', fontSize: '1.35rem', color: '#0F172A', padding: '0.4rem 0' }}>
+                          {selectedAppt.mentorshipAgreement.signatureData || selectedAppt.mentorshipAgreement.menteeName}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ background: '#FFFFFF', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '0.65rem', textAlign: 'center' }}>
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: '0.3rem' }}>
+                        Mentor Signature
+                      </div>
+                      <div style={{ fontFamily: '"Brush Script MT", Georgia, cursive, serif', fontStyle: 'italic', fontSize: '1.3rem', color: '#0F172A', padding: '0.4rem 0' }}>
+                        Avinash S. Gore
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ) : (
+                <div style={{ background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: '10px', padding: '0.9rem 1rem', color: '#64748B', fontSize: '0.86rem' }}>
+                  No digital signature recorded for this session (legacy booking prior to mandatory agreement signing).
+                </div>
+              )}
+            </div>
+
             {/* SECTION 1: CLIENT REQUIREMENTS & PRE-SESSION GOALS */}
             <div style={{ marginBottom: '1.5rem' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
@@ -1010,6 +1124,14 @@ ${questions}
           </div>
         </div>
       )}
+
+      {/* FULL SIGNED AGREEMENT VIEWER MODAL */}
+      <MentorshipAgreementModal
+        isOpen={Boolean(agreementViewerAppt)}
+        onClose={() => setAgreementViewerAppt(null)}
+        mode="view"
+        agreementData={agreementViewerAppt?.mentorshipAgreement}
+      />
     </div>
   );
 }

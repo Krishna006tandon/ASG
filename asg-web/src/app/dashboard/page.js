@@ -11,6 +11,8 @@ import CareerReportPDF from '@/components/CareerReportPDF';
 import ReviewModal from '@/components/ReviewModal';
 import StarRating from '@/components/StarRating';
 import ConsultationWorkflow from '@/components/ConsultationWorkflow';
+import ReadMoreText from '@/components/ReadMoreText';
+import MentorshipAgreementModal from '@/components/MentorshipAgreementModal';
 import { useRef } from 'react';
 import { getEbookUrl } from '@/lib/imageHelper';
 import styles from './dashboard.module.css';
@@ -60,6 +62,7 @@ export default function ClientDashboard() {
   const [reviewModalItem, setReviewModalItem] = useState({});
   const [reviewModalInitial, setReviewModalInitial] = useState(null);
   const [readerModal, setReaderModal] = useState({ isOpen: false, url: '', title: '' });
+  const [signedAgreementToView, setSignedAgreementToView] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [isProcessing, setIsProcessing] = useState(null);
@@ -798,6 +801,20 @@ export default function ClientDashboard() {
                       )}
 
                       {/* Interactive Requirements, Post-Meeting Follow-up & Feedback Workflow */}
+                      {appt.mentorshipAgreement?.signed && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '0.55rem 0.85rem', marginTop: '0.75rem', fontSize: '0.84rem' }}>
+                          <span style={{ color: '#166534', fontWeight: 700 }}>
+                            ✍️ Mentorship Agreement Signed ({appt.mentorshipAgreement.registrationDate})
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setSignedAgreementToView(appt.mentorshipAgreement)}
+                            style={{ background: '#FFFFFF', border: '1px solid #86EFAC', color: '#065F46', padding: '0.28rem 0.7rem', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                          >
+                            📄 View Signed Agreement
+                          </button>
+                        </div>
+                      )}
                       <ConsultationWorkflow appt={appt} onUpdate={handleConsultationUpdated} isStartup={false} />
                     </div>
                   </div>
@@ -971,6 +988,20 @@ export default function ClientDashboard() {
                         )}
 
                         {/* Actions / Meeting Links / Review */}
+                        {item.mentorshipAgreement?.signed && (
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.5rem', background: '#F0FDF4', border: '1px solid #BBF7D0', borderRadius: '8px', padding: '0.55rem 0.85rem', fontSize: '0.84rem' }}>
+                            <span style={{ color: '#166534', fontWeight: 700 }}>
+                              ✍️ Mentorship Agreement Signed ({item.mentorshipAgreement.registrationDate})
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setSignedAgreementToView(item.mentorshipAgreement)}
+                              style={{ background: '#FFFFFF', border: '1px solid #86EFAC', color: '#065F46', padding: '0.28rem 0.7rem', borderRadius: '6px', fontSize: '0.78rem', fontWeight: 700, cursor: 'pointer' }}
+                            >
+                              📄 View Signed Agreement
+                            </button>
+                          </div>
+                        )}
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '0.75rem', paddingTop: '0.5rem', borderTop: '1px solid #F1F5F9' }}>
                           <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap', alignItems: 'center' }}>
                             {item.meetingLink ? (
@@ -1736,9 +1767,11 @@ export default function ClientDashboard() {
                     </div>
 
                     <div className={styles.cardBody}>
-                      <p style={{ margin: '0 0 1.25rem 0', color: '#374151', fontSize: '0.95rem', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
-                        {rev.comment}
-                      </p>
+                      <ReadMoreText
+                        text={rev.comment}
+                        lines={4}
+                        style={{ margin: '0 0 1.25rem 0', color: '#374151', fontSize: '0.95rem', lineHeight: '1.6' }}
+                      />
 
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid #F3F4F6', paddingTop: '0.75rem' }}>
                         <span style={{ fontSize: '0.75rem', color: '#059669', background: '#ECFDF5', padding: '0.2rem 0.5rem', borderRadius: '4px', fontWeight: '600' }}>
@@ -1784,6 +1817,14 @@ export default function ClientDashboard() {
           item={reviewModalItem}
           initialReview={reviewModalInitial}
           onSuccess={handleReviewSuccess}
+        />
+
+        {/* Signed Mentorship Agreement Viewer */}
+        <MentorshipAgreementModal
+          isOpen={Boolean(signedAgreementToView)}
+          onClose={() => setSignedAgreementToView(null)}
+          mode="view"
+          agreementData={signedAgreementToView}
         />
 
         {/* E-Book Reader Modal */}

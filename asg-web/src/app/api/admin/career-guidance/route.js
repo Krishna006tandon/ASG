@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import CareerAssessment from '@/models/CareerAssessment';
 import CareerSetting from '@/models/CareerSetting';
 
-export async function GET() {
+export async function GET(req) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     await connectToDatabase();
 
     const [setting, assessments] = await Promise.all([

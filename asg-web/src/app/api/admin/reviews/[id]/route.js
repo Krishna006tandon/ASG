@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import connectToDatabase from '@/lib/mongodb';
 import Review from '@/models/Review';
-import { authenticateApi } from '@/lib/auth';
+import { requireAdmin } from '@/lib/auth';
 
 export const dynamic = 'force-dynamic';
 
 export async function DELETE(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const { id } = await params;
     if (!id) {
       return NextResponse.json({ error: 'Review ID required' }, { status: 400 });

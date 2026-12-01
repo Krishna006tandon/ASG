@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import StarRating from './StarRating';
+import ReadMoreText from './ReadMoreText';
 import { STATIC_REVIEWS, getStaticReviewStats } from '@/lib/staticReviews';
 
 export default function ReviewsListModal({
@@ -312,9 +313,11 @@ export default function ReviewsListModal({
                     </div>
                     <StarRating rating={rev.rating} readOnly={true} size={16} />
                   </div>
-                  <p style={{ margin: 0, color: '#374151', fontSize: '0.92rem', lineHeight: '1.6', whiteSpace: 'pre-line' }}>
-                    {rev.comment}
-                  </p>
+                  <ReadMoreText
+                    text={rev.comment}
+                    lines={4}
+                    style={{ margin: 0, color: '#374151', fontSize: '0.92rem', lineHeight: '1.6' }}
+                  />
                 </div>
               ))}
             </div>

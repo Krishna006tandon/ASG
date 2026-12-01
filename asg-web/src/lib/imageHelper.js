@@ -22,6 +22,33 @@ export function getBookCoverUrl(url) {
 export const getImageUrl = getBookCoverUrl;
 
 /**
+ * Normalizes a book's thumbnails into an ordered, deduplicated array of image URLs.
+ * Supports both the new `coverImages` array and legacy `coverImage` string.
+ */
+export function getBookThumbnails(book) {
+  if (!book) return [];
+  const rawList = [];
+  if (Array.isArray(book.coverImages)) {
+    rawList.push(...book.coverImages);
+  }
+  if (book.coverImage) {
+    rawList.push(book.coverImage);
+  }
+  const seen = new Set();
+  const result = [];
+  for (const item of rawList) {
+    if (typeof item === 'string') {
+      const trimmed = item.trim();
+      if (trimmed && !seen.has(trimmed)) {
+        seen.add(trimmed);
+        result.push(trimmed);
+      }
+    }
+  }
+  return result;
+}
+
+/**
  * Utility helper to resolve e-book PDF URLs for reading and downloading.
  * For assets hosted on a private Vercel Blob store, routes them via our
  * secure /api/books/read serverless route.

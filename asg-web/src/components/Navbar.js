@@ -165,9 +165,13 @@ export default function Navbar() {
     setIsMobileMenuOpen(false);
   }, [pathname]);
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch (e) {}
     localStorage.removeItem('asg_token');
     localStorage.removeItem('asg_role');
+    localStorage.removeItem('asg_user');
     setIsLoggedIn(false);
     setIsAdmin(false);
     window.location.href = '/';

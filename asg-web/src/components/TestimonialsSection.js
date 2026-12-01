@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import StarRating from './StarRating';
+import ReadMoreText from './ReadMoreText';
 import { STATIC_REVIEWS } from '@/lib/staticReviews';
 import styles from './TestimonialsSection.module.css';
 
@@ -110,9 +111,7 @@ export default function TestimonialsSection() {
                 <StarRating rating={rev.rating} readOnly={true} size={16} />
               </div>
 
-              <p className={styles.commentText}>
-                {rev.comment}
-              </p>
+              <ReadMoreText text={rev.comment} lines={4} className={styles.commentText} />
             </div>
 
             <div className={styles.cardFooter}>

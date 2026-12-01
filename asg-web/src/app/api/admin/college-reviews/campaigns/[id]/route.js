@@ -1,10 +1,13 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/auth';
 import connectToDatabase from '@/lib/mongodb';
 import WorkshopReviewCampaign from '@/models/WorkshopReviewCampaign';
 import CollegeReview from '@/models/CollegeReview';
 
 export async function DELETE(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const { id } = await params;
     await connectToDatabase();
 
@@ -25,6 +28,8 @@ export async function DELETE(req, { params }) {
 
 export async function PATCH(req, { params }) {
   try {
+    const auth = await requireAdmin(req);
+    if (auth.error) return auth.error;
     const { id } = await params;
     const body = await req.json();
     await connectToDatabase();
