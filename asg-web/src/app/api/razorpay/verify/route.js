@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import connectToDatabase from '@/lib/mongodb';
 import Consultation from '@/models/Consultation';
+import { resolveSessionMeetingLink } from '@/lib/zoom';
 
 export async function POST(req) {
   try {
@@ -24,17 +25,11 @@ export async function POST(req) {
     
     // Check if appointment already has a custom meeting link set by admin
     const existingAppt = await Consultation.findById(appointmentId);
-    let assignedLink = existingAppt?.meetingLink;
-
-    if (!assignedLink) {
-      // Use configured Admin Meeting Link (Google Meet or Zoom)
-      assignedLink = (process.env.ADMIN_MEETING_LINK || process.env.DEFAULT_MEETING_LINK || "https://us05web.zoom.us/j/3410667455?pwd=ZXJyWUFTZW91N2lyekQ5NDJLVk1DQT09").trim();
-    }
-
-    // Ensure link saved for customer is always a participant join link (never host start link)
-    if (assignedLink.includes('zoom.us/s/')) {
-      assignedLink = assignedLink.replace('zoom.us/s/', 'zoom.us/j/');
-    }
+    const assignedLink = await resolveSessionMeetingLink({
+      topic: `Consultation: ${existingAppt?.customerDetails?.name || 'Client'}`,
+      date: existingAppt?.date,
+      existingLink: existingAppt?.meetingLink || '',
+    });
 
     await Consultation.findByIdAndUpdate(appointmentId, { 
       paymentStatus: 'Paid',

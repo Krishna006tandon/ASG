@@ -836,7 +836,7 @@ ${questions}
                 </button>
               </div>
               <div style={{ fontSize: '0.78rem', color: '#64748B', marginTop: '0.5rem', lineHeight: '1.4' }}>
-                💡 <strong>Host Tip:</strong> For <strong>Google Meet</strong>, create the meeting from your admin Google account (avinashsgore@gmail.com) so you are automatically the Host. For <strong>Zoom</strong>, clicking &quot;Start Meeting as Host&quot; opens in Host Mode.
+                💡 <strong>Host Tip:</strong> Zoom meetings are configured for host account <strong>avinashsgore@gmail.com</strong>. Sign in to Zoom/Google Meet with <strong>avinashsgore@gmail.com</strong>, and ensure any static <code>ADMIN_MEETING_LINK</code> comes from that account. Clicking &quot;Start Meeting as Host&quot; opens Zoom in Host Mode.
               </div>
             </div>
 

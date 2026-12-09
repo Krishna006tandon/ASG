@@ -4,6 +4,7 @@ import connectToDatabase from '@/lib/mongodb';
 import Consultation from '@/models/Consultation';
 import { sendEmail } from '@/lib/mailer';
 import { consultationConfirmedTemplate } from '@/lib/emailTemplates';
+import { resolveSessionMeetingLink } from '@/lib/zoom';
 
 export async function PATCH(req, { params }) {
   try {
@@ -24,13 +25,12 @@ export async function PATCH(req, { params }) {
     if (paymentStatus) {
       updateFields.paymentStatus = paymentStatus;
       if (paymentStatus === 'Paid' && !meetingLink) {
-        const existing = await Consultation.findById(id).select('meetingLink');
+        const existing = await Consultation.findById(id).select('meetingLink date customerDetails');
         if (!existing?.meetingLink) {
-          let defaultLink = (process.env.ADMIN_MEETING_LINK || process.env.DEFAULT_MEETING_LINK || "https://us05web.zoom.us/j/3410667455?pwd=ZXJyWUFTZW91N2lyekQ5NDJLVk1DQT09").trim();
-          if (defaultLink.includes('zoom.us/s/')) {
-            defaultLink = defaultLink.replace('zoom.us/s/', 'zoom.us/j/');
-          }
-          updateFields.meetingLink = defaultLink;
+          updateFields.meetingLink = await resolveSessionMeetingLink({
+            topic: `Consultation: ${existing?.customerDetails?.name || 'Client'}`,
+            date: existing?.date,
+          });
         }
       }
     }
