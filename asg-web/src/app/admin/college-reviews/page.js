@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import * as XLSX from 'xlsx';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './collegeReviews.module.css';
 
 const DEFAULT_QUESTIONS_TEMPLATE = [
@@ -116,8 +117,8 @@ export default function AdminCollegeReviewsPage() {
     setLoading(true);
     try {
       const [campRes, revRes] = await Promise.all([
-        fetch('/api/admin/college-reviews/campaigns'),
-        fetch(`/api/admin/college-reviews?search=${encodeURIComponent(searchQuery)}&college=${selectedCollege}&source=${selectedSource}`)
+        authFetch('/api/admin/college-reviews/campaigns'),
+        authFetch(`/api/admin/college-reviews?search=${encodeURIComponent(searchQuery)}&college=${selectedCollege}&source=${selectedSource}`)
       ]);
 
       if (campRes.ok) {
@@ -187,7 +188,7 @@ export default function AdminCollegeReviewsPage() {
 
     setIsCreatingCampaign(true);
     try {
-      const res = await fetch('/api/admin/college-reviews/campaigns', {
+      const res = await authFetch('/api/admin/college-reviews/campaigns', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(newCampaign)
@@ -220,7 +221,7 @@ export default function AdminCollegeReviewsPage() {
   const handleDeleteCampaign = async (id) => {
     if (!window.confirm("Are you sure you want to delete this workshop link?")) return;
     try {
-      const res = await fetch(`/api/admin/college-reviews/campaigns/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/college-reviews/campaigns/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete campaign');
       loadData();
     } catch (err) {
@@ -232,7 +233,7 @@ export default function AdminCollegeReviewsPage() {
   const handleDeleteReview = async (id) => {
     if (!window.confirm("Delete this review permanently?")) return;
     try {
-      const res = await fetch(`/api/admin/college-reviews?id=${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/college-reviews?id=${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete review');
       loadData();
     } catch (err) {
@@ -301,7 +302,7 @@ export default function AdminCollegeReviewsPage() {
     setIsImporting(true);
 
     try {
-      const res = await fetch('/api/admin/college-reviews/import-excel', {
+      const res = await authFetch('/api/admin/college-reviews/import-excel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 

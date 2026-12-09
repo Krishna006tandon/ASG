@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import StarRating from '@/components/StarRating';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function AdminReviewsPage() {
   const [reviews, setReviews] = useState([]);
@@ -22,15 +23,10 @@ export default function AdminReviewsPage() {
   const fetchReviews = async () => {
     setLoading(true);
     try {
-      const token = localStorage.getItem('asg_token');
       let url = `/api/admin/reviews?itemType=${filterType}`;
       if (search) url += `&search=${encodeURIComponent(search)}`;
 
-      const res = await fetch(url, {
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
-      });
+      const res = await authFetch(url);
 
       if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
@@ -63,12 +59,8 @@ export default function AdminReviewsPage() {
 
     setDeletingId(id);
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`/api/admin/reviews/${id}`, {
+      const res = await authFetch(`/api/admin/reviews/${id}`, {
         method: 'DELETE',
-        headers: {
-          'Authorization': `Bearer ${token}`
-        }
       });
 
       if (!res.ok) {

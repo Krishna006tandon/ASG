@@ -27,8 +27,13 @@ async function connectToDatabase() {
     throw new Error('MongoDB URI is missing');
   }
 
-  if (cached.conn) {
+  if (cached.conn && mongoose.connection.readyState === 1) {
     return cached.conn;
+  }
+
+  if (cached.conn && mongoose.connection.readyState !== 1) {
+    cached.conn = null;
+    cached.promise = null;
   }
 
   if (!cached.promise) {
@@ -36,6 +41,7 @@ async function connectToDatabase() {
       bufferCommands: false,
       dbName: 'ASG-Web',
       serverSelectionTimeoutMS: 10000,
+      socketTimeoutMS: 45000,
     };
 
     cached.promise = mongoose.connect(MONGODB_URI, opts).then((mongoose) => {

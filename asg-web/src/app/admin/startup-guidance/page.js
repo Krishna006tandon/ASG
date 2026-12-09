@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './startupAdmin.module.css';
 
 function getEmbedUrl(url) {
@@ -66,7 +67,7 @@ export default function StartupGuidanceAdmin() {
   const fetchSettings = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/startup-guidance/settings');
+      const res = await authFetch('/api/admin/startup-guidance/settings');
       if (!res.ok) throw new Error('Failed to load startup guidance settings');
       const data = await res.json();
       if (data) {
@@ -101,7 +102,7 @@ export default function StartupGuidanceAdmin() {
     setError(null);
 
     try {
-      const res = await fetch('/api/admin/startup-guidance/settings', {
+      const res = await authFetch('/api/admin/startup-guidance/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

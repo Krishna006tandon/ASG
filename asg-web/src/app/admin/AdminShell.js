@@ -1,8 +1,9 @@
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { syncAuthSession, clearAuthStorage } from '@/lib/clientAuth';
 import styles from './adminLayout.module.css';
 
 export default function AdminShell({ children }) {
@@ -11,6 +12,7 @@ export default function AdminShell({ children }) {
   const [adminUser, setAdminUser] = useState(null);
   const pathname = usePathname();
   const [prevPathname, setPrevPathname] = useState(pathname);
+  const lastVerifiedAtRef = useRef(0);
 
   if (pathname !== prevPathname) {
     setPrevPathname(pathname);
@@ -20,61 +22,61 @@ export default function AdminShell({ children }) {
   useEffect(() => {
     let active = true;
 
-    const verifyAdminSession = async () => {
-      try {
-        const token = localStorage.getItem('asg_token');
-        const headers = token ? { Authorization: `Bearer ${token}` } : {};
-        const res = await fetch('/api/auth/session', {
-          headers,
-          cache: 'no-store',
-        });
+    const verifyAdminSession = async (isBackgroundRefresh = false) => {
+      const result = await syncAuthSession();
+      if (!active) return;
 
-        if (!res.ok) {
-          if (active) {
-            setAuthStatus('unauthorized');
-            localStorage.removeItem('asg_token');
-            localStorage.removeItem('asg_role');
-            localStorage.removeItem('asg_user');
-            window.location.replace(`/login?redirect=${encodeURIComponent(pathname || '/admin')}`);
-          }
-          return;
+      if (result.transientError) {
+        // Keep current authorized UI on transient network/cold-start glitches
+        if (!isBackgroundRefresh) {
+          setAuthStatus((prev) => (prev === 'checking' ? 'authorized' : prev));
         }
+        return;
+      }
 
-        const data = await res.json();
-        if (!data.authenticated || !data.user || data.user.role !== 'admin') {
-          if (active) {
-            setAuthStatus('unauthorized');
-            window.location.replace('/');
-          }
-          return;
-        }
+      if (!result.authenticated || !result.user) {
+        setAuthStatus('unauthorized');
+        clearAuthStorage();
+        window.location.replace(`/login?redirect=${encodeURIComponent(pathname || '/admin')}`);
+        return;
+      }
 
-        if (active) {
-          setAdminUser(data.user);
-          setAuthStatus('authorized');
-        }
-      } catch (err) {
-        if (active) {
-          setAuthStatus('unauthorized');
-          window.location.replace('/login?redirect=/admin');
+      if (result.user.role !== 'admin') {
+        setAuthStatus('unauthorized');
+        window.location.replace('/');
+        return;
+      }
+
+      lastVerifiedAtRef.current = Date.now();
+      setAdminUser(result.user);
+      setAuthStatus('authorized');
+    };
+
+    verifyAdminSession(false);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        if (Date.now() - lastVerifiedAtRef.current > 5 * 60 * 1000) {
+          verifyAdminSession(true);
         }
       }
     };
 
-    verifyAdminSession();
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
 
     return () => {
       active = false;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
     };
   }, [pathname]);
 
   const handleLogout = async () => {
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' });
     } catch (e) {}
-    localStorage.removeItem('asg_token');
-    localStorage.removeItem('asg_role');
-    localStorage.removeItem('asg_user');
+    clearAuthStorage();
     window.location.href = '/login';
   };
 

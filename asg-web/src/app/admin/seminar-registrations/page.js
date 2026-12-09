@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { QRCodeCanvas } from 'qrcode.react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './seminarRegistrations.module.css';
 
 export default function AdminSeminarRegistrations() {
@@ -14,7 +15,7 @@ export default function AdminSeminarRegistrations() {
   useEffect(() => {
     const fetchRegistrations = async () => {
       try {
-        const res = await fetch('/api/admin/seminar-registrations');
+        const res = await authFetch('/api/admin/seminar-registrations');
         if (!res.ok) throw new Error('Failed to fetch registrations');
         const data = await res.json();
         setRegistrations(data);

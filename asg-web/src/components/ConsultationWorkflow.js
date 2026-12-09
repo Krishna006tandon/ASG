@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function ConsultationWorkflow({ 
   appt, 
@@ -57,17 +58,15 @@ export default function ConsultationWorkflow({
     }
     setIsSavingReq(true);
     try {
-      const token = localStorage.getItem('asg_token');
       const questionsList = reqQuestions
         .split('\n')
         .map(q => q.trim())
         .filter(Boolean);
 
-      const res = await fetch(`${apiEndpoint}/${appt._id}`, {
+      const res = await authFetch(`${apiEndpoint}/${appt._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           action: 'update_requirements',
@@ -130,12 +129,10 @@ export default function ConsultationWorkflow({
 
     setIsSavingFollowUp(true);
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`${apiEndpoint}/${appt._id}`, {
+      const res = await authFetch(`${apiEndpoint}/${appt._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           action: 'submit_follow_up',
@@ -163,12 +160,10 @@ export default function ConsultationWorkflow({
   // 3. TOGGLE ACTION TASK
   const handleToggleTask = async (taskId, currentStatus) => {
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`${apiEndpoint}/${appt._id}`, {
+      const res = await authFetch(`${apiEndpoint}/${appt._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           action: 'toggle_task',
@@ -194,12 +189,10 @@ export default function ConsultationWorkflow({
 
     setIsAddingQuickTask(true);
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`${apiEndpoint}/${appt._id}`, {
+      const res = await authFetch(`${apiEndpoint}/${appt._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           action: 'add_task',
@@ -240,12 +233,10 @@ export default function ConsultationWorkflow({
 
     setIsSavingFeedback(true);
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`${apiEndpoint}/${appt._id}`, {
+      const res = await authFetch(`${apiEndpoint}/${appt._id}`, {
         method: 'PATCH',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({
           action: 'submit_feedback',

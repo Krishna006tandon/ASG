@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from '../ecommerce/ecommerce.module.css';
 
 export default function AdminContent() {
@@ -23,7 +24,7 @@ export default function AdminContent() {
 
   const fetchBlogs = async () => {
     try {
-      const res = await fetch('/api/admin/blogs');
+      const res = await authFetch('/api/admin/blogs');
       if (!res.ok) throw new Error('Failed to fetch blogs');
       const data = await res.json();
       setBlogs(data);
@@ -60,7 +61,7 @@ export default function AdminContent() {
       const url = editingId ? `/api/admin/blogs/${editingId}` : '/api/admin/blogs';
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, category, readTime, excerpt, content })
@@ -84,7 +85,7 @@ export default function AdminContent() {
     if (!window.confirm('Are you sure you want to delete this post?')) return;
     
     try {
-      const res = await fetch(`/api/admin/blogs/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/blogs/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete blog');
       fetchBlogs();
     } catch (err) {

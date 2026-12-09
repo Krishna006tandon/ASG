@@ -15,6 +15,7 @@ import ReadMoreText from '@/components/ReadMoreText';
 import MentorshipAgreementModal from '@/components/MentorshipAgreementModal';
 import { useRef } from 'react';
 import { getEbookUrl } from '@/lib/imageHelper';
+import { authFetch, syncAuthSession, getStoredToken } from '@/lib/clientAuth';
 import styles from './dashboard.module.css';
 import { CAREER_CATEGORIES, getScoreInterpretation, computeAssessmentResults } from '@/lib/careerData';
 
@@ -96,15 +97,22 @@ export default function ClientDashboard() {
 
   const fetchMyConsultations = async () => {
     try {
-      const token = localStorage.getItem('asg_token');
+      let token = getStoredToken();
       if (!token) {
-        window.location.href = '/login';
-        return;
+        const synced = await syncAuthSession();
+        if (!synced.authenticated) {
+          window.location.href = '/login?redirect=/dashboard';
+          return;
+        }
+        token = synced.token;
       }
 
-      const res = await fetch('/api/user/consultations', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const res = await authFetch('/api/user/consultations');
+
+      if (res.status === 401) {
+        window.location.href = '/login?redirect=/dashboard';
+        return;
+      }
 
       if (!res.ok) throw new Error('Failed to fetch your data');
       const data = await res.json();
@@ -125,11 +133,7 @@ export default function ClientDashboard() {
 
   const fetchMyReviews = async () => {
     try {
-      const token = localStorage.getItem('asg_token');
-      if (!token) return;
-      const res = await fetch('/api/user/reviews', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const res = await authFetch('/api/user/reviews', { redirectOnAuthError: false });
       if (res.ok) {
         const data = await res.json();
         setMyReviews(data.reviews || []);
@@ -185,10 +189,8 @@ export default function ClientDashboard() {
   const handleDeleteReview = async (reviewId) => {
     if (!window.confirm("Are you sure you want to delete this review?")) return;
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`/api/user/reviews?id=${reviewId}`, {
+      const res = await authFetch(`/api/user/reviews?id=${reviewId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
       });
       if (!res.ok) throw new Error('Failed to delete review');
       setMyReviews(prev => prev.filter(r => r._id !== reviewId));
@@ -526,7 +528,6 @@ export default function ClientDashboard() {
     setIsProcessing(orderId + bookId);
 
     try {
-      const token = localStorage.getItem('asg_token');
       const res = await loadRazorpayScript();
       if (!res) {
         alert("Razorpay SDK failed to load.");
@@ -534,11 +535,10 @@ export default function ClientDashboard() {
       }
 
       // 1. Create Upgrade Order on Backend
-      const orderRes = await fetch('/api/razorpay/create-physical-upgrade', {
+      const orderRes = await authFetch('/api/razorpay/create-physical-upgrade', {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ orderId, bookId })
       });

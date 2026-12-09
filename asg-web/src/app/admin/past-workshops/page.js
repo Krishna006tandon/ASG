@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import styles from './pastWorkshops.module.css';
 import { getImageUrl } from '@/lib/imageHelper';
+import { authFetch } from '@/lib/clientAuth';
 
 export default function AdminPastWorkshops() {
   const [workshops, setWorkshops] = useState([]);
@@ -37,7 +38,7 @@ export default function AdminPastWorkshops() {
   const fetchWorkshops = async () => {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/past-workshops');
+      const res = await authFetch('/api/admin/past-workshops');
       if (!res.ok) throw new Error('Failed to fetch past workshops');
       const data = await res.json();
       setWorkshops(Array.isArray(data) ? data : []);
@@ -103,7 +104,7 @@ export default function AdminPastWorkshops() {
         formData.append('files', selectedFiles[i]);
       }
 
-      const res = await fetch('/api/admin/past-workshops/upload', {
+      const res = await authFetch('/api/admin/past-workshops/upload', {
         method: 'POST',
         body: formData,
       });
@@ -174,7 +175,7 @@ export default function AdminPastWorkshops() {
       const url = editingId ? `/api/admin/past-workshops/${editingId}` : '/api/admin/past-workshops';
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -197,7 +198,7 @@ export default function AdminPastWorkshops() {
     if (!confirm(`Are you sure you want to delete "${workshopTitle}"?`)) return;
 
     try {
-      const res = await fetch(`/api/admin/past-workshops/${id}`, {
+      const res = await authFetch(`/api/admin/past-workshops/${id}`, {
         method: 'DELETE'
       });
       if (!res.ok) {

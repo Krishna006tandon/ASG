@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './webinarRegistrations.module.css';
 
 export default function AdminWebinarRegistrations() {
@@ -11,7 +12,7 @@ export default function AdminWebinarRegistrations() {
   useEffect(() => {
     const fetchRegistrations = async () => {
       try {
-        const res = await fetch('/api/admin/webinar-registrations');
+        const res = await authFetch('/api/admin/webinar-registrations');
         if (!res.ok) throw new Error('Failed to fetch registrations');
         const data = await res.json();
         setRegistrations(data);

@@ -4,9 +4,11 @@ import connectToDatabase from '@/lib/mongodb';
 import User from '@/models/User';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'fallback-secret-for-dev';
+export const SESSION_MAX_AGE_SECONDS = 60 * 60 * 24 * 30; // 30 days
+export const SESSION_EXPIRES_IN = '30d';
 
 export function signToken(payload) {
-  return jwt.sign(payload, JWT_SECRET, { expiresIn: '7d' });
+  return jwt.sign(payload, JWT_SECRET, { expiresIn: SESSION_EXPIRES_IN });
 }
 
 export function verifyToken(token) {
@@ -17,17 +19,34 @@ export function verifyToken(token) {
   }
 }
 
+export function getAuthCookieOptions(maxAge = SESSION_MAX_AGE_SECONDS) {
+  return {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge,
+  };
+}
+
+function getCleanToken(raw) {
+  if (!raw || typeof raw !== 'string') return null;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed === 'null' || trimmed === 'undefined') return null;
+  return trimmed;
+}
+
 export function getTokenFromRequest(req) {
   const authHeader = req.headers.get('authorization');
   if (authHeader && authHeader.startsWith('Bearer ')) {
-    const bearer = authHeader.split(' ')[1]?.trim();
-    if (bearer && bearer !== 'null' && bearer !== 'undefined') {
+    const bearer = getCleanToken(authHeader.slice(7));
+    if (bearer && verifyToken(bearer)) {
       return bearer;
     }
   }
 
-  const cookieToken = req.cookies?.get('asg_token')?.value;
-  if (cookieToken && cookieToken !== 'null' && cookieToken !== 'undefined') {
+  const cookieToken = getCleanToken(req.cookies?.get('asg_token')?.value);
+  if (cookieToken) {
     return cookieToken;
   }
 
@@ -35,9 +54,21 @@ export function getTokenFromRequest(req) {
 }
 
 export function authenticateApi(req) {
-  const token = getTokenFromRequest(req);
-  if (!token) return null;
-  return verifyToken(token);
+  const authHeader = req.headers.get('authorization');
+  if (authHeader && authHeader.startsWith('Bearer ')) {
+    const bearer = getCleanToken(authHeader.slice(7));
+    if (bearer) {
+      const decoded = verifyToken(bearer);
+      if (decoded) return decoded;
+    }
+  }
+
+  const cookieToken = getCleanToken(req.cookies?.get('asg_token')?.value);
+  if (cookieToken) {
+    return verifyToken(cookieToken);
+  }
+
+  return null;
 }
 
 export async function requireAdmin(req) {

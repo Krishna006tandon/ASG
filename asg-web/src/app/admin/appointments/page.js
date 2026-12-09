@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import MentorshipAgreementModal from '@/components/MentorshipAgreementModal';
+import { authFetch } from '@/lib/clientAuth';
 import styles from '../orders/orders.module.css'; // Re-use the table styles from orders
 
 export default function AppointmentsQueue() {
@@ -21,7 +22,7 @@ export default function AppointmentsQueue() {
 
   const fetchAppointments = async () => {
     try {
-      const res = await fetch('/api/admin/appointments');
+      const res = await authFetch('/api/admin/appointments');
       if (!res.ok) throw new Error('Failed to fetch appointments');
       const data = await res.json();
       setAppointments(data);
@@ -38,7 +39,7 @@ export default function AppointmentsQueue() {
       const payload = {};
       payload[field] = value;
 
-      const res = await fetch(`/api/admin/appointments/${id}`, {
+      const res = await authFetch(`/api/admin/appointments/${id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
@@ -62,7 +63,7 @@ export default function AppointmentsQueue() {
 
   const handleToggleTask = async (apptId, taskId, currentVal) => {
     try {
-      const res = await fetch(`/api/admin/appointments/${apptId}`, {
+      const res = await authFetch(`/api/admin/appointments/${apptId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId, taskCompleted: !currentVal })
@@ -139,7 +140,7 @@ ${questions}
   const handleDelete = async (id) => {
     if (!window.confirm("Delete this appointment permanently?")) return;
     try {
-      const res = await fetch(`/api/admin/appointments/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/appointments/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete appointment');
       if (selectedAppt && selectedAppt._id === id) setSelectedAppt(null);
       fetchAppointments();

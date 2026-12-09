@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './scanner.module.css';
 
 // Audio feedback helper
@@ -98,12 +99,10 @@ export default function ScannerPage() {
         return;
       }
 
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch('/api/admin/seminars/checkin', {
+      const res = await authFetch('/api/admin/seminars/checkin', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ ticketNumber })
       });

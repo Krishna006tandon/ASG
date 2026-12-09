@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import connectToDatabase from '@/lib/mongodb';
 import User from '@/models/User';
-import { signToken } from '@/lib/auth';
+import { signToken, getAuthCookieOptions } from '@/lib/auth';
 import { sendEmail } from '@/lib/mailer';
 import { welcomeUserTemplate, adminNotificationTemplate } from '@/lib/emailTemplates';
 
@@ -75,13 +75,7 @@ export async function POST(req) {
       user: { id: newUser._id, name: newUser.name, email: newUser.email, role: newUser.role } 
     }, { status: 201 });
 
-    response.cookies.set('asg_token', token, {
-      httpOnly: true,
-      sameSite: 'lax',
-      secure: process.env.NODE_ENV === 'production',
-      path: '/',
-      maxAge: 60 * 60 * 24 * 7,
-    });
+    response.cookies.set('asg_token', token, getAuthCookieOptions());
 
     return response;
 

@@ -2,6 +2,7 @@
 
 import { useState, useEffect, use } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './ticket.module.css';
 
 export default function TicketVerification({ params }) {
@@ -17,10 +18,7 @@ export default function TicketVerification({ params }) {
 
   const fetchTicket = async () => {
     try {
-      const token = localStorage.getItem('asg_token');
-      const headers = token ? { 'Authorization': `Bearer ${token}` } : {};
-      
-      const res = await fetch(`/api/ticket/${ticketNumber}`, { headers });
+      const res = await authFetch(`/api/ticket/${ticketNumber}`, { redirectOnAuthError: false });
       const data = await res.json();
 
       if (!res.ok && !data.ticket) {
@@ -50,12 +48,10 @@ export default function TicketVerification({ params }) {
     
     setCheckInLoading(true);
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch('/api/admin/seminars/checkin', {
+      const res = await authFetch('/api/admin/seminars/checkin', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ ticketNumber })
       });

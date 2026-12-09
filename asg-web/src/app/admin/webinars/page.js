@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './adminWebinars.module.css';
 
 export default function AdminWebinars() {
@@ -26,7 +27,7 @@ export default function AdminWebinars() {
 
   const fetchWebinars = async () => {
     try {
-      const res = await fetch('/api/admin/webinars');
+      const res = await authFetch('/api/admin/webinars');
       if (!res.ok) throw new Error('Failed to fetch webinars');
       const data = await res.json();
       setWebinars(data);
@@ -72,7 +73,7 @@ export default function AdminWebinars() {
       const url = editingId ? `/api/admin/webinars/${editingId}` : '/api/admin/webinars';
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, description, date, time, originalPrice, price, seatsTotal, meetingLink })
@@ -96,7 +97,7 @@ export default function AdminWebinars() {
     if (!window.confirm('Are you sure you want to delete this webinar?')) return;
     
     try {
-      const res = await fetch(`/api/admin/webinars/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/webinars/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete webinar');
       if (editingId === id) handleCancelEdit();
       fetchWebinars();

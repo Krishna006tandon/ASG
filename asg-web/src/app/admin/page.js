@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './admin.module.css';
 
 export default function AdminDashboard() {
@@ -12,10 +13,7 @@ export default function AdminDashboard() {
   useEffect(() => {
     const fetchDashboardData = async () => {
       try {
-        const token = localStorage.getItem('asg_token');
-        const res = await fetch('/api/admin/dashboard', {
-          headers: token ? { Authorization: `Bearer ${token}` } : {}
-        });
+        const res = await authFetch('/api/admin/dashboard');
 
         if (res.status === 401 || res.status === 403) {
           window.location.href = res.status === 401 ? '/login?redirect=/admin' : '/';

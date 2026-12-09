@@ -5,6 +5,14 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useCart } from '@/context/CartContext';
 import EmailOtpModal from '@/components/EmailOtpModal';
+import {
+  syncAuthSession,
+  clearAuthStorage,
+  getStoredToken,
+  isJwtExpired,
+  decodeJwtPayload,
+  authFetch,
+} from '@/lib/clientAuth';
 import styles from './Navbar.module.css';
 
 export default function Navbar() {
@@ -111,35 +119,44 @@ export default function Navbar() {
   };
 
   useEffect(() => {
-    const token = localStorage.getItem('asg_token');
-    
-    if (token) {
+    let active = true;
+    let lastSyncedAt = 0;
+
+    const applyLocalState = (token, userOverride) => {
+      if (!active) return;
+      if (!token || isJwtExpired(token)) {
+        setIsLoggedIn(false);
+        setIsAdmin(false);
+        return;
+      }
+
       setIsLoggedIn(true);
-      
-      let uName = '';
-      let uEmail = '';
+      let uName = userOverride?.name || '';
+      let uEmail = userOverride?.email || '';
+      let role = userOverride?.role || '';
 
       try {
         const storedUser = localStorage.getItem('asg_user');
         if (storedUser) {
           const u = JSON.parse(storedUser);
-          if (u.name) uName = u.name;
-          if (u.email) uEmail = u.email;
+          if (!uName && u.name) uName = u.name;
+          if (!uEmail && u.email) uEmail = u.email;
+          if (!role && u.role) role = u.role;
         }
       } catch (e) {}
 
-      // Attempt to decode the JWT payload to get the role and user info reliably
-      try {
-        const payloadStr = atob(token.split('.')[1]);
-        const payload = JSON.parse(payloadStr);
-        if (payload.role === 'admin') {
-          setIsAdmin(true);
-        }
+      const payload = decodeJwtPayload(token);
+      if (payload) {
+        if (!role && payload.role) role = payload.role;
         if (!uName && payload.name) uName = payload.name;
         if (!uEmail && payload.email) uEmail = payload.email;
-      } catch (e) {
-        console.error("Failed to decode token", e);
       }
+
+      if (!role) {
+        role = localStorage.getItem('asg_role') || '';
+      }
+
+      setIsAdmin(role === 'admin');
 
       if (uName || uEmail) {
         setCheckoutDetails(prev => ({
@@ -148,13 +165,47 @@ export default function Navbar() {
           email: prev.email || uEmail
         }));
       }
-      
-      // Fallback
-      const role = localStorage.getItem('asg_role');
-      if (role === 'admin') {
-        setIsAdmin(true);
+    };
+
+    const verifyAndSync = async (force = false) => {
+      const now = Date.now();
+      if (!force && now - lastSyncedAt < 5 * 60 * 1000) return;
+      lastSyncedAt = now;
+
+      const result = await syncAuthSession();
+      if (!active) return;
+
+      if (result.authenticated) {
+        applyLocalState(result.token || getStoredToken(), result.user);
+      } else if (result.authenticated === false) {
+        setIsLoggedIn(false);
+        setIsAdmin(false);
       }
+    };
+
+    const initialToken = getStoredToken();
+    if (initialToken && !isJwtExpired(initialToken)) {
+      applyLocalState(initialToken);
+    } else if (initialToken && isJwtExpired(initialToken)) {
+      clearAuthStorage();
     }
+
+    verifyAndSync(true);
+
+    const handleVisibilityOrFocus = () => {
+      if (document.visibilityState === 'visible') {
+        verifyAndSync(false);
+      }
+    };
+
+    window.addEventListener('focus', handleVisibilityOrFocus);
+    document.addEventListener('visibilitychange', handleVisibilityOrFocus);
+
+    return () => {
+      active = false;
+      window.removeEventListener('focus', handleVisibilityOrFocus);
+      document.removeEventListener('visibilitychange', handleVisibilityOrFocus);
+    };
   }, []);
 
   useEffect(() => {
@@ -190,11 +241,15 @@ export default function Navbar() {
   const handleStoreCheckout = async (skipOtp = false) => {
     setIsCheckingOut(true);
     try {
-      const token = localStorage.getItem('asg_token');
-      if (!token) {
-        alert("Please login to checkout.");
-        window.location.href = '/login';
-        return;
+      let token = getStoredToken();
+      if (!token || isJwtExpired(token)) {
+        const synced = await syncAuthSession();
+        if (!synced.authenticated || !synced.token) {
+          alert("Please login to checkout.");
+          window.location.href = '/login';
+          return;
+        }
+        token = synced.token;
       }
 
       // Resolve user details if missing in state
@@ -260,14 +315,13 @@ export default function Navbar() {
       }
 
       // Create Order on Backend (pass couponCode if applied)
-      const orderRes = await fetch('/api/razorpay/create-store-order', {
+      const orderRes = await authFetch('/api/razorpay/create-store-order', {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
-        body: JSON.stringify({ 
-          cart: cartWithSelections, 
+        body: JSON.stringify({
+          cart: cartWithSelections,
           customerDetails: activeCustomerDetails,
           couponCode: appliedCoupon?.code || null
         })
@@ -275,7 +329,7 @@ export default function Navbar() {
       const orderData = await orderRes.json();
       if (!orderRes.ok) {
         if (orderRes.status === 401) {
-          localStorage.removeItem('asg_token');
+          clearAuthStorage();
           alert("Session expired. Please login again to checkout.");
           window.location.href = '/login';
           return;
@@ -364,7 +418,7 @@ export default function Navbar() {
     <nav className={styles.navbar}>
       <div className={styles.container}>
         <Link href="/" className={styles.logo} style={{ display: 'flex', alignItems: 'center', gap: '0.75rem', textDecoration: 'none' }}>
-          <img src="/images/image5.jpg" alt="Avinash Gore" style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary-color)' }} />
+          <img src="/images/image5.jpg" alt="Avinash Gore" style={{ width: '44px', height: '44px', borderRadius: '50%', objectFit: 'cover', objectPosition: 'center 15%', border: '2px solid var(--primary-color)' }} />
           <span style={{ fontSize: '1.35rem', fontWeight: '800', whiteSpace: 'nowrap' }}>Avinash Gore</span>
         </Link>
         <div className={styles.links}>
@@ -670,8 +724,12 @@ export default function Navbar() {
                           <span>₹{calculateFinalTotal()}</span>
                         </div>
                         <button 
-                          onClick={() => {
-                            const token = localStorage.getItem('asg_token');
+                          onClick={async () => {
+                            let token = getStoredToken();
+                            if (!token || isJwtExpired(token)) {
+                              const synced = await syncAuthSession();
+                              token = synced.authenticated ? synced.token : null;
+                            }
                             if (!token) {
                               alert("Please login to checkout.");
                               window.location.href = '/login';

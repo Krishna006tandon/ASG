@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './coupons.module.css';
 
 export default function AdminCouponsPage() {
@@ -31,10 +32,7 @@ export default function AdminCouponsPage() {
 
   const fetchCoupons = async () => {
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch('/api/admin/coupons', {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
+      const res = await authFetch('/api/admin/coupons');
       if (res.ok) {
         const data = await res.json();
         setCoupons(data.coupons || []);
@@ -87,12 +85,10 @@ export default function AdminCouponsPage() {
     setIsSubmitting(true);
 
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch('/api/admin/coupons', {
+      const res = await authFetch('/api/admin/coupons', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify(formData)
       });
@@ -128,12 +124,10 @@ export default function AdminCouponsPage() {
 
   const handleToggleStatus = async (coupon) => {
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`/api/admin/coupons/${coupon._id}`, {
+      const res = await authFetch(`/api/admin/coupons/${coupon._id}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
         },
         body: JSON.stringify({ isActive: !coupon.isActive })
       });
@@ -149,10 +143,8 @@ export default function AdminCouponsPage() {
     if (!window.confirm(`Are you sure you want to delete coupon '${code}'?`)) return;
 
     try {
-      const token = localStorage.getItem('asg_token');
-      const res = await fetch(`/api/admin/coupons/${couponId}`, {
+      const res = await authFetch(`/api/admin/coupons/${couponId}`, {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
       });
       if (res.ok) {
         fetchCoupons();

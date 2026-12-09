@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './careerAdmin.module.css';
 
 export default function CareerGuidanceAdmin() {
@@ -27,7 +28,7 @@ export default function CareerGuidanceAdmin() {
   async function fetchAdminData() {
     try {
       setLoading(true);
-      const res = await fetch('/api/admin/career-guidance');
+      const res = await authFetch('/api/admin/career-guidance');
       if (!res.ok) throw new Error('Failed to load career data');
       const resData = await res.json();
       setData(resData);
@@ -53,7 +54,7 @@ export default function CareerGuidanceAdmin() {
     e.preventDefault();
     setIsSavingSetting(true);
     try {
-      const res = await fetch('/api/career/settings', {
+      const res = await authFetch('/api/career/settings', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
@@ -79,7 +80,7 @@ export default function CareerGuidanceAdmin() {
     try {
       const payload = {};
       payload[field] = value;
-      const res = await fetch(`/api/admin/career-guidance/${assessmentId}`, {
+      const res = await authFetch(`/api/admin/career-guidance/${assessmentId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
@@ -103,7 +104,7 @@ export default function CareerGuidanceAdmin() {
 
   const handleToggleTask = async (assessmentId, taskId, currentVal) => {
     try {
-      const res = await fetch(`/api/admin/career-guidance/${assessmentId}`, {
+      const res = await authFetch(`/api/admin/career-guidance/${assessmentId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ taskId, taskCompleted: !currentVal })

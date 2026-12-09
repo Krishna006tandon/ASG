@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from 'react';
+import { authFetch } from '@/lib/clientAuth';
 import styles from './adminSeminars.module.css';
 
 export default function AdminSeminars() {
@@ -26,7 +27,7 @@ export default function AdminSeminars() {
 
   const fetchSeminars = async () => {
     try {
-      const res = await fetch('/api/admin/seminars');
+      const res = await authFetch('/api/admin/seminars');
       if (!res.ok) throw new Error('Failed to fetch seminars');
       const data = await res.json();
       setSeminars(data);
@@ -72,7 +73,7 @@ export default function AdminSeminars() {
       const url = editingId ? `/api/admin/seminars/${editingId}` : '/api/admin/seminars';
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ title, description, date, time, originalPrice, price, seatsTotal, locationAddress })
@@ -96,7 +97,7 @@ export default function AdminSeminars() {
     if (!window.confirm('Are you sure you want to delete this seminar?')) return;
     
     try {
-      const res = await fetch(`/api/admin/seminars/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/seminars/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete seminar');
       if (editingId === id) handleCancelEdit();
       fetchSeminars();

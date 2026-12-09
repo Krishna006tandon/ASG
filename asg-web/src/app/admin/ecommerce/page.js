@@ -5,6 +5,7 @@ import styles from './ecommerce.module.css';
 
 import { upload } from '@vercel/blob/client';
 import { getBookCoverUrl, getBookThumbnails } from '@/lib/imageHelper';
+import { authFetch } from '@/lib/clientAuth';
 import ReadMoreText from '@/components/ReadMoreText';
 
 export default function EcommerceSettings() {
@@ -35,7 +36,7 @@ export default function EcommerceSettings() {
 
   const fetchBooks = async () => {
     try {
-      const res = await fetch('/api/admin/books');
+      const res = await authFetch('/api/admin/books');
       if (!res.ok) throw new Error('Failed to fetch catalog');
       const data = await res.json();
       setBooks(data);
@@ -159,7 +160,7 @@ export default function EcommerceSettings() {
     try {
       const form = new FormData();
       form.append('file', imageFile);
-      const upRes = await fetch('/api/admin/books/upload', {
+      const upRes = await authFetch('/api/admin/books/upload', {
         method: 'POST',
         body: form
       });
@@ -242,7 +243,7 @@ export default function EcommerceSettings() {
       const url = editingId ? `/api/admin/books/${editingId}` : '/api/admin/books';
       const method = editingId ? 'PUT' : 'POST';
 
-      const res = await fetch(url, {
+      const res = await authFetch(url, {
         method,
         headers: {
           'Content-Type': 'application/json'
@@ -269,7 +270,7 @@ export default function EcommerceSettings() {
     if (!window.confirm('Are you sure you want to delete this item?')) return;
     
     try {
-      const res = await fetch(`/api/admin/books/${id}`, { method: 'DELETE' });
+      const res = await authFetch(`/api/admin/books/${id}`, { method: 'DELETE' });
       if (!res.ok) throw new Error('Failed to delete book');
       if (editingId === id) handleCancelEdit();
       fetchBooks();
